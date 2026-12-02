@@ -25,6 +25,7 @@ HOW TO USE THIS FILE
 - The goal is that an agent session finishes requested work with no permission prompts. Every choice below comes from running the gate inside Claude Code's macOS sandbox (2026-12-02).
 - Chromium can't launch in the sandbox: `bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer: Permission denied`. No sandbox setting grants Mach service registration. The browser commands are therefore in `sandbox.excludedCommands`, and `Bash(bun *)`/`Bash(bunx *)` allow rules keep them from prompting. They run the repo's own code, which the sandbox doesn't protect against anyway.
 - Binding a local port fails in the sandbox (`EPERM`) without `network.allowLocalBinding`. Browser tests serve fixtures from `127.0.0.1`.
+- `bun install` writes `~/.bun/install/cache`, which the sandbox denies (EPERM) once a package isn't cached yet, so it is in `sandbox.filesystem.allowWrite`.
 - Playwright downloads browsers from `cdn.playwright.dev` and `playwright.download.prss.microsoft.com`. Both are allowed, so `scripts/setup.ts` works wherever it runs.
 - `gh` fails certificate checks inside the sandbox (`x509: OSStatus -26276`: Go verifies TLS through the keychain, which the sandbox blocks), so it runs outside it.
 - The smoke test opens a real page from a local server. It fails inside the sandbox and passes outside, so it proves the environment, not just the build.

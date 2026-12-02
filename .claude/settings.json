@@ -36,6 +36,11 @@
         "cdn.playwright.dev",
         "playwright.download.prss.microsoft.com"
       ]
+    },
+    "filesystem": {
+      "allowWrite": [
+        "~/.bun/install/cache"
+      ]
     }
   },
   "hooks": {
