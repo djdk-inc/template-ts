@@ -25,7 +25,7 @@
 
 This repo is a GitHub template repository. It carries the reusable structure of a project — product file, history, agent brief, CI, source layout, tests and evals — with all product content replaced by placeholders.
 
-1. On GitHub, click **Use this template → Create a new repository** (or `gh repo create <owner>/<name> --template djdk-inc/template`).
+1. On GitHub, click **Use this template → Create a new repository** (or `gh repo create <owner>/<name> --template djdk-inc/template-ts`).
 2. Clone it, then run `bun install`.
 3. Replace every `<placeholder>`: the project name and one-liner above, the description in `package.json`, the copyright holder in `LICENSE`, and the starter sections of `PRODUCT.md`, `HISTORY.md`, and `AGENTS.md`.
 4. Write the first real code in `src/ts/` (add `src/python/` or another language folder only when the project actually gains that language), and the first end-to-end test in `tests/e2e/`.
