@@ -26,7 +26,10 @@
 This repo is a GitHub template repository. It carries the reusable structure of a project — product file, history, agent brief, CI, source layout, tests and evals — with all product content replaced by placeholders.
 
 1. On GitHub, click **Use this template → Create a new repository** (or `gh repo create <owner>/<name> --template djdk-inc/template-ts`).
-2. Clone it, then run `bun install`.
+2. Clone it, then run `bun scripts/setup.ts`.
+   One-time host steps, before the first agent session, so no session stops to ask:
+   - If git pushes with a `gh` OAuth token, run `gh auth refresh -h github.com -s workflow`. Without that scope GitHub refuses any push that changes `.github/workflows/`.
+   - Turn on a ruleset for `main` (PR required, the `gate` check required, no force push). The deny rules in `.claude/settings.json` are a second line of defense.
 3. Replace every `<placeholder>`: the project name and one-liner above, the description in `package.json`, the copyright holder in `LICENSE`, and the starter sections of `PRODUCT.md`, `HISTORY.md`, and `AGENTS.md`.
 4. Write the first real code in `src/ts/` (add `src/python/` or another language folder only when the project actually gains that language), and the first end-to-end test in `tests/e2e/`.
 5. Run `bun run test` — it must pass before the first commit counts.
