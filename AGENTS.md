@@ -21,15 +21,24 @@ in `HISTORY.md`.>
 - Version: the version lives only in `package.json`. Bump it on every distributable build — patch fixes, minor features, major breaks. Docs- or test-only changes do not bump it.
 - Backup is a git commit only, and it counts only when the landing is verified: push, then read the remote HEAD back and confirm it equals the local commit. Never create `.bak` files, `backups/` folders, or archive copies in the working tree.
 
+## Environment
+
+A Claude Code session here runs with no permission prompts. That holds when:
+
+- `.claude/settings.json` is committed. It allows the toolchain hosts and local port binding, and denies pushes to `main`. It runs `gh` and the browser commands (`bun run test`, `bun run test:e2e`, `bun run evals`, `bunx playwright`) outside the sandbox, covered by allow rules so they never prompt. Chromium can't start inside the macOS sandbox, which denies its Mach service registration.
+- The SessionStart hook has run `bun scripts/setup.ts`, which installs `bun.lock` and Chromium when missing.
+- The one-time host steps in README are done.
+
 ## Testing
 
 `bun run test` is the gate. Done means it passes.
 
 ```sh
-bun install
-bunx playwright install chromium
-bun run test   # check, typecheck, unit, evals, browser suite, in order
+bun scripts/setup.ts   # dependencies from bun.lock, Chromium if missing
+bun run test           # check, typecheck, unit, evals, browser suite, in order
 ```
+
+CI (`.github/workflows/ci.yml`) runs the same setup script and gate.
 
 - End-to-end tests that mirror actual user behavior are the tests kept long-term. Unit tests cover non-obvious pure logic only; delete tests that restate config, constants, or library behavior.
 - Evals (`evals/`) drive the built project as a user would. Expected values describe correct behavior, so known gaps stay visible in `evals/baseline.json`. A case that regresses fails CI; when a case starts passing, update the baseline in the same change.
