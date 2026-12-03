@@ -35,3 +35,10 @@ This repo is a GitHub template repository. It carries the reusable structure of 
 5. Run `bun run test` — it must pass before the first commit counts.
 6. Commit and push; verify the landing by reading the remote HEAD back and confirming it equals your local commit.
 7. From then on, product work flows through `PRODUCT.md`: the owner publishes feature requests there, an agent picks one up by number and builds it end to end.
+8. To have an agent build unattended, start it headless from the repo root with the outcome as a `/goal`:
+
+   ```sh
+   mkdir -p work && claude -p "/goal Every shipped feature in PRODUCT.md is implemented and bun run test passes." --permission-mode auto --output-format stream-json --verbose > work/run.jsonl
+   ```
+
+   `/goal` must open the prompt; a goal pasted into a larger message is not parsed. The run's last `result` event holds its duration, turns, cost and `permission_denials`, the prompts it would have shown you.

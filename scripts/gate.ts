@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 
@@ -105,6 +105,7 @@ export async function runGate(plan: Plan): Promise<boolean> {
   describe(plan);
   const started = performance.now();
   const done = await Promise.all(plan.steps.map(execute));
+  if (plan.after.length > 0) rmSync("test-results", { recursive: true, force: true });
   for (const step of plan.after) done.push(await execute(step));
   const wall = (performance.now() - started) / 1000;
   const failed = done.filter((r) => r.code !== 0);
@@ -141,6 +142,13 @@ if (import.meta.main) {
   const plan = planFor(changedFiles(base), args.includes("--full"));
   if (args.includes("--dry-run")) {
     describe(plan);
+  } else if (plan.after.length > 0 && process.env.SANDBOX_RUNTIME === "1") {
+    describe(plan);
+    console.error(
+      "gate stopped: the browser suite needs Chromium, which cannot start inside the macOS sandbox.\n" +
+        "Rerun this exact command alone outside the sandbox: no pipe, redirect, `rm` or `&&`. The gate logs each step to work/gate/ and summarizes failures itself."
+    );
+    process.exit(2);
   } else {
     process.exit((await runGate(plan)) ? 0 : 1);
   }
