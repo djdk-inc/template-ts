@@ -26,6 +26,8 @@ in `HISTORY.md`.>
 A Claude Code session here runs with no permission prompts. That holds when:
 
 - `.claude/settings.json` is committed. It allows the toolchain hosts and local port binding, and denies pushes to `main`. It runs `gh` and the browser commands (`bun run test`, `bun run test:e2e`, `bun run evals`, `bunx playwright`) outside the sandbox, covered by allow rules so they never prompt. Chromium can't start inside the macOS sandbox, which denies its Mach service registration.
+- Measured 2026-12-02 (Claude Code 2.1.331, headless, auto mode): the repo's `excludedCommands` did not take effect; `bun run test` still ran sandboxed. Auto mode also drops broad allow rules such as `Bash(bunx *)` and lets its classifier decide. What runs without a prompt is the browser command alone, run outside the sandbox: `bun run test`, `bun run test:e2e`, `bunx playwright test <spec>`. Chained with `rm -rf`, the same command was denied. Never chain, pipe or redirect a browser command: the gate already logs and summarizes.
+- `.worktreeinclude` copies the gitignored `.claude/settings.local.json` into every worktree Claude Code creates, so a session that moves into a worktree keeps its local settings.
 - The SessionStart hook has run `bun scripts/setup.ts`, which installs `bun.lock` and Chromium when missing.
 - The one-time host steps in README are done.
 
@@ -37,6 +39,10 @@ A Claude Code session here runs with no permission prompts. That holds when:
 bun scripts/setup.ts   # dependencies from bun.lock, Chromium if missing
 bun run test           # check, typecheck, unit, evals, browser suite, in order
 ```
+
+- `bun run test` (`scripts/gate.ts`) prints one line per step and writes every step's full output to `work/gate.log`. On a failure it prints the failing step's last lines and stops. It clears `test-results/` itself.
+- Inside the sandbox the gate stops at once with exit 2 and says to rerun it alone outside the sandbox, instead of failing halfway in the browser suite.
+- While iterating, run the one spec you changed (`bunx playwright test <name>`); run the full gate once before committing.
 
 CI (`.github/workflows/ci.yml`) runs the same setup script and gate.
 
