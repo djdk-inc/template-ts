@@ -21,8 +21,11 @@
   "sandbox": {
     "excludedCommands": [
       "gh *",
+      "bun run test",
       "bun run test *",
+      "bun run test:e2e",
       "bun run test:e2e *",
+      "bun run evals",
       "bun run evals *",
       "bunx playwright *"
     ],
