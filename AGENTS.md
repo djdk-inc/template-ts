@@ -21,6 +21,22 @@ in `HISTORY.md`.>
 - Version: the version lives only in `package.json`. Bump it on every distributable build — patch fixes, minor features, major breaks. Docs- or test-only changes do not bump it.
 - Backup is a git commit only, and it counts only when the landing is verified: push, then read the remote HEAD back and confirm it equals the local commit. Never create `.bak` files, `backups/` folders, or archive copies in the working tree.
 
+## Parallel workstreams
+
+Parallel work is the default (development directive 16). Every workstream — a feature, a bug, a fix — runs in its own session, on its own branch, in its own worktree. Two workstreams sharing a tree is a defect, and so is a test run in another workstream's tree or in shared scratch.
+
+```sh
+bun run worktree <name>   # branch work/<name> + worktree ../<repo>-worktrees/<name>, from main
+# work and commit inside the worktree; run bun scripts/setup.ts there first
+bun run land              # from the worktree: land the branch on main
+bun run land -- --register <file>   # also insert the workstream's register row into PRODUCT.md
+bun run land -- --remove            # also remove the worktree and branch after landing
+```
+
+- Landing is sequential, through `scripts/land.ts` only: it holds a lock in the shared git dir, rebases the branch onto current `main`, fast-forwards `main`, runs `bun run test` once on the merged result, and pushes only on green, verified by reading the remote HEAD back. A gate failure resets `main` to where it was. A rebase conflict goes back to the owning workstream — never resolve it by taking another workstream's files.
+- FR numbers and version bumps are allocated at landing, never claimed mid-flight. The workstream carries its register row in a file with `FR-NNN` where the number goes; the landing step assigns the next number and inserts the row under `### Queue` in `PRODUCT.md`.
+- The `.claude/settings.json` deny on direct pushes to `main` stays: the landing helper is the sanctioned path to `main`, run deliberately.
+
 ## Environment
 
 A Claude Code session here runs with no permission prompts. That holds when:
@@ -44,9 +60,19 @@ CI (`.github/workflows/ci.yml`) runs the same setup script and gate.
 - Evals (`evals/`) drive the built project as a user would. Expected values describe correct behavior, so known gaps stay visible in `evals/baseline.json`. A case that regresses fails CI; when a case starts passing, update the baseline in the same change.
 - Every user-reported bug becomes a test or eval case that fails before the fix.
 - Browser tests (`tests/e2e/`) use the real surface and real APIs; nothing is mocked, and they run offline where the project allows it.
+- Test runs never share scratch: every run gets its own `work/test-tmp/<run>` directory as `TMPDIR`, created by `scripts/run-tmp.ts` (wired into `bun test` by `bunfig.toml`'s preload and into Playwright by the global setup), and removed when the run ends. Tests stage files under `TMPDIR`, never the shared system temp.
+- Hostile fixtures (`tests/fixtures/hostile/`, exercised by `tests/e2e/hostile.spec.ts`) cover the media failures real surfaces hit: a file that errors twice then serves, one that errors forever, a listed file that is absent, a zero-byte file, and extreme-length text. They run out of the box; extend them when a new failure class shows up in the wild.
 
 ## Releases
 
-- Build, run `bun run test`, and confirm the version bump before publishing.
-- Publish from `main` only with a verified landing: the pushed commit's remote HEAD read back equal to local.
+Releases are cut locally, in one command. CI never publishes; it only mirrors the gate.
+
+```sh
+bun run release -- --bump patch   # fixes only
+bun run release -- --bump minor   # the release carries a feature
+bun run release -- --dry-run      # print the plan, change nothing
+```
+
+- `scripts/release.ts` refuses a dirty tree, a non-`main` branch, or a HEAD that differs from `origin/main`. It bumps the version in `package.json` (development directive 14: `y` for a feature, `z` for fixes; an agent never bumps `x` or names a release), builds, runs `bun run test`, zips `dist/` into `release/`, commits the bump, tags `v<x.y.z>`, pushes, and publishes the GitHub Release with `gh release create` (`--notes <file>` for notes, generated notes otherwise). The push is verified by reading the remote HEAD back, and the release by reading it back.
+- `.github/workflows/ci.yml` is an optional mirror: it re-runs the same gate on pushes and pull requests. Deleting it changes nothing about how releases ship.
 - Never replace a published release artifact.

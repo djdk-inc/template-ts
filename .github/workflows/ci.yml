@@ -1,3 +1,6 @@
+# Optional mirror: CI re-runs the gate on pushes and pull requests.
+# Releases never depend on it — they are cut locally by scripts/release.ts
+# (see AGENTS.md, Releases). Deleting this file changes nothing about shipping.
 name: ci
 
 on:

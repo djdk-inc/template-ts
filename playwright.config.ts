@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
+  globalSetup: "./scripts/test-global-setup.ts",
+  globalTeardown: "./scripts/test-global-teardown.ts",
   testDir: "tests/e2e",
   testMatch: /.*\.spec\.ts$/,
   timeout: 45_000,

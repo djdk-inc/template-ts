@@ -18,6 +18,26 @@ HOW TO USE THIS FILE
 - <The decision, and the reason for it.>
 - <What the alternative was, and what it cost or broke.>
 
+## Isolated parallel execution
+
+`scripts/worktree.ts`, `scripts/land.ts`
+
+- Development directive 16, written after a day of parallel Stylist work ran in one shared tree (2026-12-03): a PRODUCT.md register row was clobbered, a merge-conflict marker was committed, FR numbers collided, agents staged each other's files, and one workstream's uncommitted changes broke another's test runs.
+- Each workstream gets its own session, branch (`work/<name>`), and worktree (`../<repo>-worktrees/<name>`). Landing is one sequential step: lock, rebase onto `main`, fast-forward, gate once on the merged result, push only on green. FR numbers are allocated by the landing step from an `FR-NNN` placeholder, so a number exists exactly once.
+
+## Local releases
+
+`scripts/release.ts`, `.github/workflows/ci.yml`
+
+- A release path that depends on a single external CI is a single point of failure: on 2026-12-03 a GitHub billing flag froze a full day of finished Stylist work at the old build. Releases are therefore cut locally — bump, build, gate, tag, push, `gh release create` — and CI is kept only as a mirror that re-runs the gate.
+
+## Per-run test scratch and hostile fixtures
+
+`scripts/run-tmp.ts`, `scripts/test-preload.ts`, `scripts/test-global-setup.ts`, `scripts/test-global-teardown.ts`, `bunfig.toml`, `tests/fixtures/hostile/media.ts`, `tests/e2e/hostile.spec.ts`
+
+- The same 2026-12-03 run filled the shared 512 MB `/tmp` until test failures were disk failures, not code failures. Every test run now gets its own `work/test-tmp/<run>` as `TMPDIR`, removed when the run ends.
+- The hostile fixtures exist because the day's visible defects (blank tiles, overlapping cards) passed every structural test: the tests asserted boxes, never that media paints or fails the way real media fails. The fixtures serve media that errors twice then serves, errors forever, is listed but absent, and is zero bytes, plus extreme-length text, so a fresh project exercises those paths out of the box.
+
 ## Zero-prompt environment
 
 `.claude/settings.json`, `scripts/setup.ts`, `tests/e2e/smoke.spec.ts`, `.github/workflows/ci.yml`
