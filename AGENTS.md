@@ -31,9 +31,10 @@ bun run worktree <name>   # branch work/<name> + worktree ../<repo>-worktrees/<n
 bun run land              # from the worktree: land the branch on main
 bun run land -- --register <file>   # also insert the workstream's register row into PRODUCT.md
 bun run land -- --remove            # also remove the worktree and branch after landing
+bun run land -- --batch work/a work/b   # from the main worktree: stack ready branches, one gate, one push
 ```
 
-- Landing is sequential, through `scripts/land.ts` only: it holds a lock in the shared git dir, rebases the branch onto current `main`, fast-forwards `main`, runs `bun run test` once on the merged result, and pushes only on green, verified by reading the remote HEAD back. A gate failure resets `main` to where it was. A rebase conflict goes back to the owning workstream — never resolve it by taking another workstream's files.
+- Landing goes through `scripts/land.ts` only: it holds a lock in the shared git dir, rebases the branch (or, with `--batch`, stacks every listed branch) onto current `main`, fast-forwards `main`, runs the gate once on the merged result, and pushes only on green, verified by reading the remote HEAD back. A gate failure resets `main` to where it was. A rebase conflict goes back to the owning workstream — never resolve it by taking another workstream's files.
 - FR numbers and version bumps are allocated at landing, never claimed mid-flight. The workstream carries its register row in a file with `FR-NNN` where the number goes; the landing step assigns the next number and inserts the row under `### Queue` in `PRODUCT.md`.
 - The `.claude/settings.json` deny on direct pushes to `main` stays: the landing helper is the sanctioned path to `main`, run deliberately.
 
@@ -51,8 +52,16 @@ A Claude Code session here runs with no permission prompts. That holds when:
 
 ```sh
 bun scripts/setup.ts   # dependencies from bun.lock, Chromium if missing
-bun run test           # check, typecheck, unit, evals, browser suite, in order
+bun run test           # everything (gate --full): check, typecheck, unit, evals at once; browser suite after
+bun run gate           # only what the diff vs origin/main touches (--base REF, --dry-run)
 ```
+
+The gate is fast by construction (development directive 23):
+
+- Unit test files run in one worker per core, slowest first from `work/test-timings.json`; files named `perf`/`budget` run alone after. Browser tests run `fullyParallel` on every core.
+- Test servers take their port from `freePort()` (`tests/support/free-port.ts`), never a fixed or random window.
+- The gate runs what the diff touches: documents only run nothing; a unit or e2e file runs that file; `evals/` runs evals; anything under `src/`, `scripts/`, test support, config or the lockfile runs everything. Independent steps run concurrently; the browser suite runs after, because it builds `dist/`.
+- `land` gates the merged tree with the landing's own diff. Ready branches land together with `--batch`; a red or conflicting batch leaves `main` where it was and names the branch to bisect.
 
 CI (`.github/workflows/ci.yml`) runs the same setup script and gate.
 
