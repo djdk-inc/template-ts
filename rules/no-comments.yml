@@ -1,0 +1,13 @@
+# Generated code carries no comments (development directive 03). The one exception is a
+# comment containing `exception:` followed by the reason. Triple-slash references are not comments.
+id: no-comments
+language: typescript
+severity: error
+message: "Comments are not allowed in generated code — remove it, or mark it '// exception: <reason>'."
+files:
+  - "**/*.ts"
+rule:
+  all:
+    - kind: comment
+    - not:
+        regex: '^///\s*<reference|exception:'

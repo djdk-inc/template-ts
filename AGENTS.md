@@ -14,11 +14,11 @@ in `HISTORY.md`.>
 - Read `PRODUCT.md` and `HISTORY.md` before changing behavior.
 - TypeScript only for JS-ecosystem code; never raw JavaScript if it can be helped. The runtime and tooling is Bun (`bun install`, `bun run …`, `bun test`); lockfile `bun.lock`.
 - Code lives in `src/`, split by language: `src/ts/`, `src/python/`, and so on. `src/` holds code only — config, data, and tests live in their own top-level folders.
-- No comments and no docstrings in code. Names and structure carry the meaning. Reasons go in `HISTORY.md`.
+- No comments and no docstrings in code (enforced by the ast-grep rule in `rules/no-comments.yml`, config in `sgconfig.yml`, with a marked `// exception: <reason>` as the only way out). Names and structure carry the meaning. Reasons go in `HISTORY.md`.
 - Data is pointed to, never bundled. Data lives in its own home outside this repo; code references it by pointer (a path or location file). Only code ships in this repo. A default config may ship; the user's own config lives outside the repo and overrides the default.
 - A change that changes user-visible behavior updates `PRODUCT.md` in the same change.
 - Feature requests live in the Feature requests section of `PRODUCT.md`. Pick one up by its number, build it end to end, and mark it done there.
-- Version: the version lives only in `package.json`. Bump it on every distributable build — patch fixes, minor features, major breaks. Docs- or test-only changes do not bump it.
+- Version: the version lives only in `package.json`. It moves only at release, through `scripts/release.ts` (development directive 14): `--bump minor` (`y`) when the release carries a feature, `--bump patch` (`z`) when it is only fixes. An agent never bumps `x` or names a release; the release script refuses it. Docs- or test-only changes do not bump it.
 - Backup is a git commit only, and it counts only when the landing is verified: push, then read the remote HEAD back and confirm it equals the local commit. Never create `.bak` files, `backups/` folders, or archive copies in the working tree.
 
 ## Parallel workstreams
@@ -52,7 +52,7 @@ A Claude Code session here runs with no permission prompts. That holds when:
 
 ```sh
 bun scripts/setup.ts   # dependencies from bun.lock, Chromium if missing
-bun run test           # everything (gate --full): check, typecheck, unit, evals at once; browser suite after
+bun run test           # everything (gate --full): check, typecheck, ast-grep, conformance, unit, evals at once; browser suite after
 bun run gate           # only what the diff vs origin/main touches (--base REF, --dry-run)
 ```
 
@@ -60,10 +60,22 @@ The gate is fast by construction (development directive 23):
 
 - Unit test files run in one worker per core, slowest first from `work/test-timings.json`; files named `perf`/`budget` run alone after. Browser tests run `fullyParallel` on every core.
 - Test servers take their port from `freePort()` (`tests/support/free-port.ts`), never a fixed or random window.
-- The gate runs what the diff touches: documents only run nothing; a unit or e2e file runs that file; `evals/` runs evals; anything under `src/`, `scripts/`, test support, config or the lockfile runs everything. Independent steps run concurrently; the browser suite runs after, because it builds `dist/`.
+- The gate runs what the diff touches: documents only run nothing; a unit or e2e file runs that file; `evals/` runs evals; anything else, including any path no rule names, runs everything (fails closed, development directive 19). Every run prints `selection: none | partial | full`. Independent steps run concurrently; the browser suite runs after, because it builds `dist/`.
+- A full run over `gate.full_seconds` in `budgets.toml` is red, named, never averaged away (directives 13, 20).
 - `land` gates the merged tree with the landing's own diff. Ready branches land together with `--batch`; a red or conflicting batch leaves `main` where it was and names the branch to bisect.
 
-CI (`.github/workflows/ci.yml`) runs the same setup script and gate.
+CI (`.github/workflows/ci.yml`) runs the same setup script and gate: the diff-scoped gate on pull requests, the full gate on `main`.
+
+## Enforcement
+
+The directives in [djdk-inc/development](https://github.com/djdk-inc/development) are enforced by code wherever code can check them. `enforcement.toml` is the one map from each directive to the hook, rule, script or test that enforces it, or to the reason it is still prose. `tests/conformance/enforcement.test.ts` fails the gate when a directive has no entry, a mechanism path is missing, or a prose-only entry gives no reason.
+
+- Claude Code hooks (`.claude/settings.json`, code in `scripts/hooks/`):
+  - PreToolUse `guard.ts`: denies skipping the git hooks (`--no-verify`, `LEFTHOOK=0`, `core.hooksPath`), pushing or force-pushing `main` outside `scripts/land.ts`, edits on the `main` branch, and edits to a frozen goal checker. Its Bash rules live in `enforcement.toml` under `[[guard.bash]]`. If it cannot read its rules it denies (fails closed).
+  - PostToolUse `after-edit.ts`: runs ast-grep on each edited TypeScript file; what it finds comes back to the session at once.
+  - Stop `stop-gate.ts`: a turn cannot end with the gate red on the tree's diff, or with the goal named in `work/goal` red or tampered. It holds one round; a second stop is let through so a blocked session can say what it lacks.
+- Goals (development directive 01): `bun scripts/goal.ts new <name> --outcome '<command>'...` writes a self-contained Python checker from `goals/check.template.py` to `~/workspace/goal-checks/<name>-<time>/`, records its sha256, and runs it to prove it red first. Besides the stated outcomes it checks the definition of done: tree clean, everything pushed, the work branch landed and deleted, and the full gate green on a fresh clone of `main`. Hold the session to it with `/goal`, and `echo <dir> > work/goal` so the Stop hook runs it too.
+- Conformance suite (`tests/conformance/`): the enforcement map, the hooks' decisions, gate selection, every ast-grep rule rejecting a canary, every shipped FR named by a test or eval, every budget read by a check, one home for the version, budgets and directive map, OS-assigned ports, and a release refusing an `x` bump.
 
 - End-to-end tests that mirror actual user behavior are the tests kept long-term. Unit tests cover non-obvious pure logic only; delete tests that restate config, constants, or library behavior.
 - Evals (`evals/`) drive the built project as a user would. Expected values describe correct behavior, so known gaps stay visible in `evals/baseline.json`. A case that regresses fails CI; when a case starts passing, update the baseline in the same change.
