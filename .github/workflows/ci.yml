@@ -1,4 +1,4 @@
-# Optional mirror: CI re-runs the gate on pushes and pull requests.
+# Optional mirror: CI re-runs the gate — the diff-scoped gate on pull requests, the full gate on main.
 # Releases never depend on it — they are cut locally by scripts/release.ts
 # (see AGENTS.md, Releases). Deleting this file changes nothing about shipping.
 name: ci
@@ -24,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -41,5 +42,12 @@ jobs:
       - name: Browser system libraries
         run: bunx playwright install-deps chromium
 
-      - name: Gate
+      - name: Gate on the pull request's diff (development directive 23)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bun scripts/gate.ts --base "origin/$BASE_REF"
+
+      - name: Full gate on main
+        if: github.event_name != 'pull_request'
         run: bun run test

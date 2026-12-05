@@ -51,3 +51,13 @@ HOW TO USE THIS FILE
 - The smoke test opens a real page from a local server. It fails inside the sandbox and passes outside, so it proves the environment, not just the build.
 - A dev container was considered as the alternative. Docker builds and runs work from inside the sandbox through the colima socket with the legacy builder, since the daemon does the network I/O. BuildKit fails writing `~/.docker/buildx`, and client-side registry calls fail the same TLS check. It remains the choice for headless runs on a machine without these settings, but it costs a multi-GB image and a VM per machine.
 - CI had no workflow. It now runs `scripts/setup.ts` and `bun run test`, with SHA-pinned actions, a read-only token and no persisted credentials.
+
+## Directive enforcement
+
+`enforcement.toml`, `budgets.toml`, `sgconfig.yml`, `rules/`, `scripts/gate.ts`, `scripts/goal.ts`, `goals/check.template.py`, `scripts/hooks/`, `tests/conformance/`, `.github/workflows/ci.yml`, `.claude/settings.json`
+
+- The directives were prose the template mostly followed but did not check: "no comments" had no rule for TypeScript, AGENTS.md told agents to bump the major version (against directive 14), and nothing failed when a directive had no enforcement at all. Development directive 03 says prose graduates to code once it is checkable; `enforcement.toml` makes that graduation visible and the conformance suite makes a missing mapping a red gate.
+- The gate's selection now fails closed (directive 19). Before, a path outside the app-source pattern (a workflow, `.claude/settings.json`, a new kind of file) ran only the check, so it could land without the suite; now any path no rule names runs everything. `--full` also skipped the typecheck when the tree had no diff, which is exactly the state `main` is released from; the full gate now always runs it, as directive 23 requires.
+- The hooks live in the project, not in Harness, because they call this project's own gate and rules; Harness keeps the cross-project loops (scorecard, steward). The guard fails closed: a guard that cannot read its rules denies the call instead of letting it through.
+- Goal checkers are Python (directive 01 names a frozen Python checker) and self-contained, with their configuration embedded, so freezing the file freezes everything it checks.
+- ast-grep comes from npm (`@ast-grep/cli`) so it installs with `bun install` like every other tool; its postinstall is not trusted, so it resolves its platform binary at run time.

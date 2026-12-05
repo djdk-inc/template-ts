@@ -1,0 +1,3 @@
+# sgconfig.yml — ast-grep's one config file; the structural rules live in rules/, nowhere else.
+ruleDirs:
+  - rules
