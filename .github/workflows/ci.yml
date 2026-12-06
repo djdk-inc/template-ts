@@ -3,10 +3,11 @@
 # (see AGENTS.md, Releases). Deleting this file changes nothing about shipping.
 name: ci
 
+# Off by default: Actions minutes on a private repo are billed, and the local
+# gate is what counts. Run it by hand with `gh workflow run ci`; to run it on
+# every push again, add `pull_request:` and `push: branches: [main]` below.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
