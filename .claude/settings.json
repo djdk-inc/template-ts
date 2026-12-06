@@ -21,11 +21,17 @@
   "sandbox": {
     "excludedCommands": [
       "gh *",
+      "bun run test",
       "bun run test *",
+      "bun run test:e2e",
       "bun run test:e2e *",
+      "bun run evals",
       "bun run evals *",
       "bunx playwright *",
-      "bun scripts/gate.ts *"
+      "bun scripts/gate.ts",
+      "bun scripts/gate.ts *",
+      "bun run gate",
+      "bun run gate *"
     ],
     "network": {
       "allowLocalBinding": true,
