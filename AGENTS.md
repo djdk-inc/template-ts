@@ -64,7 +64,7 @@ The gate is fast by construction (development directive 23):
 - A full run over `gate.full_seconds` in `budgets.toml` is red, named, never averaged away (directives 13, 20).
 - `land` gates the merged tree with the landing's own diff. Ready branches land together with `--batch`; a red or conflicting batch leaves `main` where it was and names the branch to bisect.
 
-CI (`.github/workflows/ci.yml`) runs the same setup script and gate: the diff-scoped gate on pull requests, the full gate on `main`.
+CI (`.github/workflows/ci.yml`) runs the same setup script and the full gate. It is off by default and runs only by hand (`gh workflow run ci`).
 
 ## Enforcement
 
@@ -95,5 +95,5 @@ bun run release -- --dry-run      # print the plan, change nothing
 ```
 
 - `scripts/release.ts` refuses a dirty tree, a non-`main` branch, or a HEAD that differs from `origin/main`. It bumps the version in `package.json` (development directive 14: `y` for a feature, `z` for fixes; an agent never bumps `x` or names a release), builds, runs `bun run test`, zips `dist/` into `release/`, commits the bump, tags `v<x.y.z>`, pushes, and publishes the GitHub Release with `gh release create` (`--notes <file>` for notes, generated notes otherwise). The push is verified by reading the remote HEAD back, and the release by reading it back.
-- `.github/workflows/ci.yml` is an optional mirror: it re-runs the same gate on pushes and pull requests. Deleting it changes nothing about how releases ship.
+- `.github/workflows/ci.yml` is an optional mirror, off by default (manual runs only: `gh workflow run ci`): it re-runs the same gate. Deleting it changes nothing about how releases ship.
 - Never replace a published release artifact.
