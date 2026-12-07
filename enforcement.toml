@@ -4,7 +4,7 @@
 # path that does not exist, or a prose-only entry with no reason fails the gate.
 # When the directives repo adds a directive, raise directives_through and map it here.
 
-directives_through = 25
+directives_through = 26
 
 [directive.1]
 name = "Outcome and definition of done"
@@ -105,6 +105,10 @@ prose_reason = "the board lives in the claude.ai artifact store, outside any rep
 [directive.25]
 name = "No CI: the pre-push gate is the merge gate"
 enforced_by = [".githooks/pre-push", ".githooks/gate", ".githooks/check", "scripts/setup.ts", "scripts/hooks/guard.ts", ".claude/settings.json", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
+
+[directive.26]
+name = "Decide, don't ask: interrupts are mined weekly and settled up front"
+enforced_by = [".claude/settings.json", "tests/conformance/autonomy-hooks.test.ts"]
 
 # Rules the PreToolUse guard applies (scripts/hooks/guard.ts). Each is a regular expression
 # matched against a Bash command, with the reason shown to the agent when it is denied.

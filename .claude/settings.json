@@ -68,6 +68,16 @@
             "timeout": 300
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v autonomy >/dev/null && command -v land >/dev/null || uv tool install --quiet git+https://github.com/djdk-inc/development",
+            "timeout": 120,
+            "statusMessage": "Installing land and autonomy"
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -77,6 +87,16 @@
           {
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/guard.ts",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "autonomy hook ask",
             "timeout": 30
           }
         ]
@@ -101,6 +121,11 @@
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/stop-gate.ts",
             "timeout": 600
+          },
+          {
+            "type": "command",
+            "command": "autonomy hook stop",
+            "timeout": 30
           }
         ]
       }
