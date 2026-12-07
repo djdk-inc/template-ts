@@ -28,7 +28,7 @@ Parallel work is the default (development directive 16). Every workstream — a 
 ```sh
 bun run worktree <name>   # branch work/<name> + worktree ../<repo>-worktrees/<name>, from main
 # work and commit inside the worktree; run bun scripts/setup.ts there first
-git push -u origin HEAD   # the pre-push gate runs; a pushed, green branch is ready to land
+git push origin HEAD      # the pre-push gate runs; a pushed, green branch is ready to land (no -u: the sandbox refuses .git/config writes)
 land work/<name> [work/<other> ...]   # the shared land: the only way main moves
 ```
 
