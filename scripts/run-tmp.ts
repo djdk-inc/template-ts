@@ -1,4 +1,5 @@
 import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const root = process.cwd();
@@ -19,8 +20,13 @@ function sweepStale(base: string, keep: string): void {
   }
 }
 
+export function outsideTmp(): string {
+  return process.env.OUTSIDE_TMPDIR ?? process.env.TMPDIR ?? tmpdir();
+}
+
 export function createRunTmp(): string {
   if (current !== null) return current;
+  process.env.OUTSIDE_TMPDIR ??= process.env.TMPDIR ?? tmpdir();
   const base = path.join(root, "work", "test-tmp");
   const dir = path.join(base, `${process.pid}-${Date.now().toString(36)}`);
   mkdirSync(dir, { recursive: true });

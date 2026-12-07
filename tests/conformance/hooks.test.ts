@@ -1,9 +1,15 @@
-import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { outsideTmp } from "../../scripts/run-tmp";
 
 const ROOT = path.resolve(import.meta.dir, "..", "..");
+const repos: string[] = [];
+
+afterAll(() => {
+  for (const dir of repos) rmSync(dir, { recursive: true, force: true });
+});
 
 function hook(name: string, event: unknown, cwd = ROOT): string {
   const r = Bun.spawnSync(["bun", path.join(ROOT, "scripts", "hooks", name)], {
@@ -21,9 +27,11 @@ function denied(command: string): boolean {
 }
 
 function repo(branch: string): string {
-  const dir = mkdtempSync(path.join(tmpdir(), "hook-"));
+  const dir = mkdtempSync(path.join(outsideTmp(), "hook-"));
+  repos.push(dir);
   for (const args of [["init", "-q", "-b", branch], ["commit", "-q", "--allow-empty", "-m", "start"]]) {
-    Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd: dir });
+    const r = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd: dir, stderr: "pipe" });
+    if (r.exitCode !== 0) throw new Error(`git ${args[0]} in ${dir}: ${r.stderr.toString().trim()}`);
   }
   return dir;
 }
