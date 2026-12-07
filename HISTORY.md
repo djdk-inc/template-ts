@@ -76,3 +76,9 @@ HOW TO USE THIS FILE
 - The deny rules for skipping the gate live only in `enforcement.toml`'s `[[guard.bash]]`, read by the PreToolUse guard; `.claude/settings.json` no longer repeats the `main` push rules, so there is one list to keep right.
 - `scripts/land.ts` stays for its `--register` FR allocation, which the shared `land` lacks, and prints that it is superseded.
 - The Claude Code sandbox refuses writes to any `.git/config` or `.git/hooks` under the project, so a test that `git init`s a scratch repo inside `work/test-tmp/` fails there, and git then silently answers from the enclosing repo. Such repos go in `outsideTmp()` (`scripts/run-tmp.ts`: the session's own `TMPDIR`, recorded before the run's scratch replaces it), and the test removes them; a failed `git init` throws instead of falling through.
+
+## HISTORY.md merges by union (2026-12-07)
+
+`.gitattributes`
+
+- Every change appends a section here, so whenever one in-flight branch landed, the next conflicted in this file and `land` ejected it; force push is denied, so the fix was a rebase under a new branch name. `HISTORY.md merge=union` keeps both sides' lines (development directive 25); two sections appended at once may lose the blank line between them.
