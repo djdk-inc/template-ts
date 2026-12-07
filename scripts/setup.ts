@@ -3,6 +3,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dir, "..");
 const hook = process.argv.includes("--hook");
+const HOOKS_PATH = ".githooks";
 
 function run(command: string[]): void {
   const result = Bun.spawnSync(command, { cwd: root, stdout: "pipe", stderr: "pipe" });
@@ -17,9 +18,17 @@ async function chromiumInstalled(): Promise<boolean> {
   return existsSync(chromium.executablePath());
 }
 
+function installGitHooks(): string {
+  const current = Bun.spawnSync(["git", "config", "--get", "core.hooksPath"], { cwd: root, stdout: "pipe" }).stdout.toString().trim();
+  if (current === HOOKS_PATH) return `git hooks: ${HOOKS_PATH} (pre-push is the gate)`;
+  run(["git", "config", "core.hooksPath", HOOKS_PATH]);
+  return `git hooks: installed ${HOOKS_PATH} (pre-push is the gate)`;
+}
+
 async function setup(): Promise<string[]> {
+  const lines = [installGitHooks()];
   run(["bun", "install", "--frozen-lockfile"]);
-  const lines = ["dependencies: installed from bun.lock"];
+  lines.push("dependencies: installed from bun.lock");
   if (await chromiumInstalled()) {
     lines.push("chromium: present");
   } else {
@@ -27,6 +36,15 @@ async function setup(): Promise<string[]> {
     lines.push("chromium: installed");
   }
   return lines;
+}
+
+if (process.argv.includes("--git-hooks")) {
+  try {
+    installGitHooks();
+  } catch (error) {
+    console.log(`git hooks not installed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  process.exit(0);
 }
 
 try {

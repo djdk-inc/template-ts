@@ -36,7 +36,15 @@ test("the guard denies bypassing the gate", () => {
     "git push --force origin main",
     "git push origin main",
     "git push origin HEAD:main",
+    "git push origin HEAD:refs/heads/main",
+    "git push --force origin work/x",
+    "git push --force-with-lease origin work/x",
+    "git push -f origin work/x",
+    "git push origin +work/x",
     "git config core.hooksPath /dev/null",
+    "git config core.hookspath /dev/null",
+    "git -c core.hooksPath=/dev/null push origin work/x",
+    "LEFTHOOK=0 git push origin work/x",
     "LEFTHOOK=0 git commit -m x"
   ]) {
     expect(denied(command)).toBe(true);
@@ -44,7 +52,7 @@ test("the guard denies bypassing the gate", () => {
 });
 
 test("the guard allows ordinary work", () => {
-  for (const command of ["git status", "git commit -m 'note the main idea'", "git push -u origin work/main-menu", "bun run land"]) {
+  for (const command of ["git status", "git commit -m 'note the main idea'", "git push -u origin work/main-menu", "git push --follow-tags origin work/x", "land work/a work/b"]) {
     expect(denied(command)).toBe(false);
   }
 });

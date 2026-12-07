@@ -61,3 +61,16 @@ HOW TO USE THIS FILE
 - The hooks live in the project, not in Harness, because they call this project's own gate and rules; Harness keeps the cross-project loops (scorecard, steward). The guard fails closed: a guard that cannot read its rules denies the call instead of letting it through.
 - Goal checkers are Python (directive 01 names a frozen Python checker) and self-contained, with their configuration embedded, so freezing the file freezes everything it checks.
 - ast-grep comes from npm (`@ast-grep/cli`) so it installs with `bun install` like every other tool; its postinstall is not trusted, so it resolves its platform binary at run time.
+
+## No CI: the pre-push hook is the merge gate
+
+`.githooks/pre-push`, `.githooks/check`, `scripts/gate.ts`, `scripts/setup.ts`, `enforcement.toml`, `.claude/settings.json`, `.github/workflows/ci.yml`, `scripts/land.ts`
+
+- Development directive 25 (2026-12-06): there is one environment and every tool runs on the Mac or a session VM, so a remote CI run repeats a check the pusher already ran. The gate moved into a committed git `pre-push` hook, and `main` moves only through the shared `land`, which runs that hook on the combined tree.
+- `.githooks/` with `core.hooksPath`, not lefthook: the template never shipped a lefthook config or dependency, and a two-file shell hook needs no install step beyond one `git config`, which `scripts/setup.ts` makes idempotently (about 40 ms when already set, so it runs on every SessionStart).
+- The hook takes its diff base from the remote sha git passes on stdin, so a branch's second push gates only what changed since its first, and `land` (which passes `origin/main` as the remote sha) gates the whole combined change. An all-zeros sha (a new branch) or none falls back to `origin/<default>`; pushing several refs with different bases runs the full gate.
+- The hook never refuses a push to `main`: `land` runs it with `main`'s ref. Direct pushes to `main` are refused one layer up, by the PreToolUse guard.
+- The browser suite now runs beside the other steps instead of after them. It ran last only because it builds `dist/`, and nothing else reads `dist/`.
+- Inside the Claude Code sandbox Chromium aborts on `bootstrap_check_in ... Permission denied`, and agents push from inside the sandbox. A sandboxed pre-push run therefore skips the browser suite by name and gates the rest; a manual `bun run test` there still stops with exit 2, so a person or agent asking for the full suite is told to rerun it outside.
+- The deny rules for skipping the gate live only in `enforcement.toml`'s `[[guard.bash]]`, read by the PreToolUse guard; `.claude/settings.json` no longer repeats the `main` push rules, so there is one list to keep right.
+- `scripts/land.ts` stays for its `--register` FR allocation, which the shared `land` lacks, and prints that it is superseded.

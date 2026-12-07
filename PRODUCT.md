@@ -49,7 +49,7 @@ The owner publishes feature requests here and sticks an agent on them. This sect
 
 ### Format
 
-Copy this block for each request. Write `FR-NNN` in place of the number: the landing step (`bun run land -- --register`) allocates the next free number, so no two workstreams claim the same one (development directive 16).
+Copy this block for each request. Write `FR-NNN` in place of the number: the number is allocated when the work lands on `main`, so no two workstreams claim the same one (development directive 16; see AGENTS.md, Parallel workstreams).
 
 ```md
 ### FR-NNN: <short title>
@@ -72,7 +72,8 @@ An agent picking up a feature request:
 3. Set its status to `in progress` in the same change that starts the work.
 4. Build it end to end: code, tests or evals that fail before and pass after and name the FR (`tests/conformance/fr-coverage.test.ts` fails a `done` FR no test or eval names), and the numbered section above updated to describe the shipped behavior.
 5. On completion, set the status to `done`, and add the reasoning to `HISTORY.md` — the code carries no comments, so the reasons live there.
-6. A request you cannot finish stays `in progress` with one line under it saying what blocks it. Never silently drop one; `dropped` needs the owner's word and a reason.
+6. Push the branch. There is no CI: the pre-push hook is the gate, and it is never skipped. A pushed, green branch is ready to land; `main` moves only through the shared `land <branch...>`.
+7. A request you cannot finish stays `in progress` with one line under it saying what blocks it. Never silently drop one; `dropped` needs the owner's word and a reason.
 
 ### Queue
 

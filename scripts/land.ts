@@ -126,7 +126,11 @@ function landBatch(branches: string[]): void {
   }
 }
 
+const SUPERSEDED =
+  "land.ts is superseded by the shared `land <branch...>` (djdk-inc/development, directive 25): it rebases the ready branches onto origin/main, runs this repo's pre-push hook on the combined tree, and fast-forwards main only when green. Use that.";
+
 function main(): void {
+  console.error(`land: ${SUPERSEDED}`);
   const options = parseArgs(process.argv.slice(2));
   if (options.batch.length > 0) {
     if (options.register !== null || options.remove) throw new Error("--batch takes no --register or --remove");

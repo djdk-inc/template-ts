@@ -1,11 +1,8 @@
-# Optional mirror: CI re-runs the gate — the diff-scoped gate on pull requests, the full gate on main.
-# Releases never depend on it — they are cut locally by scripts/release.ts
-# (see AGENTS.md, Releases). Deleting this file changes nothing about shipping.
+# Manual mirror of the pre-push gate (.githooks/check). There is no CI (development directive 25):
+# git push runs the gate through .githooks/pre-push, and main moves only through the shared `land`.
+# This never runs on push, pull_request or schedule; run it by hand with `gh workflow run ci`.
 name: ci
 
-# Off by default: Actions minutes on a private repo are billed, and the local
-# gate is what counts. Run it by hand with `gh workflow run ci`; to run it on
-# every push again, add `pull_request:` and `push: branches: [main]` below.
 on:
   workflow_dispatch:
 
@@ -14,7 +11,6 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gate:
@@ -43,12 +39,5 @@ jobs:
       - name: Browser system libraries
         run: bunx playwright install-deps chromium
 
-      - name: Gate on the pull request's diff (development directive 23)
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: bun scripts/gate.ts --base "origin/$BASE_REF"
-
-      - name: Full gate on main
-        if: github.event_name != 'pull_request'
-        run: bun run test
+      - name: Full gate
+        run: .githooks/check --full

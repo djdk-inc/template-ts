@@ -23,17 +23,17 @@
 
 ## Starting a project from this template
 
-This repo is a GitHub template repository. It carries the reusable structure of a project — product file, history, agent brief, CI, source layout, tests and evals — with all product content replaced by placeholders.
+This repo is a GitHub template repository. It carries the reusable structure of a project — product file, history, agent brief, pre-push gate, source layout, tests and evals — with all product content replaced by placeholders.
 
 1. On GitHub, click **Use this template → Create a new repository** (or `gh repo create <owner>/<name> --template djdk-inc/template-ts`).
-2. Clone it, then run `bun scripts/setup.ts`.
+2. Clone it, then run `bun scripts/setup.ts`. It installs the pre-push gate (`core.hooksPath=.githooks`), the dependencies, and Chromium.
    One-time host steps, before the first agent session, so no session stops to ask:
    - If git pushes with a `gh` OAuth token, run `gh auth refresh -h github.com -s workflow`. Without that scope GitHub refuses any push that changes `.github/workflows/`.
-   - Turn on a ruleset for `main` (PR required, the `gate` check required, no force push). The deny rules in `.claude/settings.json` are a second line of defense.
+   - Turn on a ruleset for `main` that blocks force pushes and deletion. Require no status check and no pull request: there is no CI, and `land` fast-forwards `main` itself. The PreToolUse guard in `.claude/settings.json` is a second line of defense.
 3. Replace every `<placeholder>`: the project name and one-liner above, the description in `package.json`, the copyright holder in `LICENSE`, and the starter sections of `PRODUCT.md`, `HISTORY.md`, and `AGENTS.md`.
 4. Write the first real code in `src/ts/` (add `src/python/` or another language folder only when the project actually gains that language), and the first end-to-end test in `tests/e2e/`.
 5. Run `bun run test` — it must pass before the first commit counts.
-6. Commit and push; verify the landing by reading the remote HEAD back and confirming it equals your local commit.
+6. Commit on a branch and push it. The pre-push hook is the gate; never skip it. Land the branch with the shared `land <branch>`, the only way `main` moves; it reads the remote HEAD back to verify the landing.
 7. From then on, product work flows through `PRODUCT.md`: the owner publishes feature requests there, an agent picks one up by number and builds it end to end.
 8. To have an agent build unattended, start it headless from the repo root with the outcome as a `/goal`:
 

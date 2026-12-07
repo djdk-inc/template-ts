@@ -4,7 +4,7 @@ import path from "node:path";
 
 export type Selection = "none" | "partial" | "full";
 export type Step = { name: string; cmd: string[] };
-export type Plan = { changed: string[]; selection: Selection; steps: Step[]; after: Step[] };
+export type Plan = { changed: string[]; selection: Selection; steps: Step[] };
 type Result = Step & { code: number; seconds: number; log: string };
 
 const LOG_DIR = "work/gate";
@@ -44,7 +44,9 @@ function classified(p: string): boolean {
 
 const check: Step = { name: "check", cmd: ["bun", "scripts/check.ts"] };
 const typecheck: Step = { name: "typecheck", cmd: ["bunx", "tsc", "-p", "."] };
-const conformance: Step = { name: "conformance", cmd: ["bun", "test", "./tests/conformance"] };
+const JOBS = process.env.TEST_JOBS ?? String(availableParallelism());
+const setup: Step = { name: "setup", cmd: ["bun", "scripts/setup.ts"] };
+const conformance: Step = { name: "conformance", cmd: ["bun", "test", `--parallel=${JOBS}`, "./tests/conformance"] };
 const evals: Step = { name: "evals", cmd: ["bun", "evals/run.ts"] };
 
 function astGrep(files: string[]): Step {
@@ -60,12 +62,11 @@ export function planFor(changed: string[] | null, full: boolean): Plan {
     return {
       changed: changed ?? [],
       selection: "full",
-      steps: [check, typecheck, astGrep([]), conformance, { name: "unit", cmd: ["bun", "scripts/gate.ts", "unit"] }, evals],
-      after: [e2e([])]
+      steps: [check, typecheck, astGrep([]), conformance, { name: "unit", cmd: ["bun", "scripts/gate.ts", "unit"] }, evals, e2e([])]
     };
   }
   const live = changed.filter((p) => !DOCS.test(p));
-  if (live.length === 0) return { changed, selection: "none", steps: [], after: [] };
+  if (live.length === 0) return { changed, selection: "none", steps: [] };
   if (live.some((p) => !classified(p))) return { ...planFor(changed, true), changed };
   const present = live.filter((p) => existsSync(p));
   const units = present.filter((p) => UNIT.test(p));
@@ -73,7 +74,8 @@ export function planFor(changed: string[] | null, full: boolean): Plan {
   const steps: Step[] = [check, typecheck, astGrep(present.filter((p) => p.endsWith(".ts"))), conformance];
   if (units.length > 0) steps.push({ name: "unit", cmd: ["bun", "scripts/gate.ts", "unit", ...units] });
   if (live.some((p) => EVALS.test(p))) steps.push(evals);
-  return { changed, selection: "partial", steps, after: specs.length > 0 ? [e2e(specs)] : [] };
+  if (specs.length > 0) steps.push(e2e(specs));
+  return { changed, selection: "partial", steps };
 }
 
 async function execute(step: Step): Promise<Result> {
@@ -93,7 +95,6 @@ function describe(plan: Plan): void {
   console.log(`selection: ${plan.selection}`);
   if (plan.selection === "none") console.log("  nothing to run (documents only)");
   for (const s of plan.steps) console.log(`  concurrent: ${s.name} — ${s.cmd.join(" ")}`);
-  for (const s of plan.after) console.log(`  after:      ${s.name} — ${s.cmd.join(" ")}`);
 }
 
 async function budgetSeconds(): Promise<number> {
@@ -101,12 +102,22 @@ async function budgetSeconds(): Promise<number> {
   return budgets.gate.full_seconds;
 }
 
-export async function runGate(plan: Plan): Promise<boolean> {
+export function withoutBrowser(plan: Plan): Plan {
+  return { ...plan, steps: plan.steps.filter((s) => s.name !== "e2e") };
+}
+
+export async function runGate(plan: Plan, prelude: Step[] = []): Promise<boolean> {
   describe(plan);
   const started = performance.now();
-  const done = await Promise.all(plan.steps.map(execute));
-  if (plan.after.length > 0) rmSync("test-results", { recursive: true, force: true });
-  for (const step of plan.after) done.push(await execute(step));
+  const done: Result[] = [];
+  for (const step of plan.steps.length > 0 ? prelude : []) {
+    done.push(await execute(step));
+    if (done.at(-1)?.code !== 0) break;
+  }
+  if (done.every((r) => r.code === 0)) {
+    if (plan.steps.some((s) => s.name === "e2e")) rmSync("test-results", { recursive: true, force: true });
+    done.push(...(await Promise.all(plan.steps.map(execute))));
+  }
   const wall = (performance.now() - started) / 1000;
   const failed = done.filter((r) => r.code !== 0);
   for (const r of failed) console.log(`--- ${r.name} (${r.log})\n${(await Bun.file(r.log).text()).split("\n").slice(-25).join("\n")}`);
@@ -124,14 +135,16 @@ function unit(files: string[]): number {
   const serial = all.filter((f) => PERF.test(f)).map((f) => `./${f}`);
   mkdirSync(path.dirname(TIMINGS), { recursive: true });
   if (!existsSync(TIMINGS)) writeFileSync(TIMINGS, '{"version":1,"files":{}}\n');
-  const jobs = process.env.TEST_JOBS ?? String(availableParallelism());
-  for (const [files, extra] of [[parallel, [`--parallel=${jobs}`, `--timings=${TIMINGS}`, "--update-timings"]], [serial, []]] as const) {
+  for (const [files, extra] of [[parallel, [`--parallel=${JOBS}`, `--timings=${TIMINGS}`, "--update-timings"]], [serial, []]] as const) {
     if (files.length === 0) continue;
     const r = Bun.spawnSync(["bun", "test", ...extra, ...files], { stdout: "inherit", stderr: "inherit" });
     if (r.exitCode !== 0) return r.exitCode;
   }
   return 0;
 }
+
+const SANDBOX_BROWSER =
+  "Chromium cannot start inside the macOS sandbox (bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer: Permission denied)";
 
 if (import.meta.main) {
   const [mode, ...rest] = process.argv.slice(2);
@@ -140,12 +153,17 @@ if (import.meta.main) {
   const at = args.indexOf("--base");
   const base = at >= 0 ? (args[at + 1] ?? "origin/main") : (process.env.GATE_BASE ?? "origin/main");
   const plan = planFor(changedFiles(base), args.includes("--full"));
+  console.log(`base: ${args.includes("--full") ? "(full run)" : base}`);
+  const sandboxed = process.env.SANDBOX_RUNTIME === "1" && plan.steps.some((s) => s.name === "e2e");
   if (args.includes("--dry-run")) {
     describe(plan);
-  } else if (plan.after.length > 0 && process.env.SANDBOX_RUNTIME === "1") {
+  } else if (args.includes("--pre-push")) {
+    if (sandboxed) console.log(`SKIP  e2e          ${SANDBOX_BROWSER}; an unsandboxed push or land runs it`);
+    process.exit((await runGate(sandboxed ? withoutBrowser(plan) : plan, [setup])) ? 0 : 1);
+  } else if (sandboxed) {
     describe(plan);
     console.error(
-      "gate stopped: the browser suite needs Chromium, which cannot start inside the macOS sandbox.\n" +
+      `gate stopped: ${SANDBOX_BROWSER}.\n` +
         "Rerun this exact command alone outside the sandbox: no pipe, redirect, `rm` or `&&`. The gate logs each step to work/gate/ and summarizes failures itself."
     );
     process.exit(2);
