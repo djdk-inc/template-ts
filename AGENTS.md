@@ -51,7 +51,8 @@ A Claude Code session here runs with no permission prompts. That holds when:
 
 There is no CI (development directive 25). The pre-push hook is the merge gate.
 
-- `git push` runs `.githooks/pre-push`, which runs `.githooks/check` → `bun scripts/gate.ts --pre-push`: setup (`bun install --frozen-lockfile`, Chromium), then check, typecheck, ast-grep, conformance, unit, evals and the browser suite, all in parallel, each test runner on every core. It selects by the diff against the remote sha git passes on stdin (`origin/main` for a new branch) and prints `selection: none | partial | full`.
+- `git push` runs `.githooks/pre-push`, the shared wrapper (the same in every repo), which runs `.githooks/gate` → `.githooks/check` → `bun scripts/gate.ts --pre-push`: setup (`bun install --frozen-lockfile`, Chromium), then check, typecheck, ast-grep, conformance, unit, evals and the browser suite, all in parallel, each test runner on every core. It selects by the diff against the remote sha git passes on stdin (`origin/main` for a new branch) and prints `selection: none | partial | full`.
+- The wrapper passes a push of only deletes, notes or tags without gating. A green push of a clean HEAD writes the gate record `<git common dir>/land/gate/<sha>` that `land --auto` reads.
 - Never skip it. `--no-verify`, `LEFTHOOK=0`, any `core.hooksPath` override, force pushes and direct pushes to `main` are denied by the PreToolUse guard (`[[guard.bash]]` in `enforcement.toml`). A SessionStart hook sets `core.hooksPath=.githooks` in every clone and worktree.
 - `main` moves only through the shared `land <branch...>`, which runs this same hook on the combined tree.
 - A pushed, green branch is ready to land.

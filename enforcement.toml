@@ -104,7 +104,7 @@ prose_reason = "the board lives in the claude.ai artifact store, outside any rep
 
 [directive.25]
 name = "No CI: the pre-push gate is the merge gate"
-enforced_by = [".githooks/pre-push", ".githooks/check", "scripts/setup.ts", "scripts/hooks/guard.ts", ".claude/settings.json", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
+enforced_by = [".githooks/pre-push", ".githooks/gate", ".githooks/check", "scripts/setup.ts", "scripts/hooks/guard.ts", ".claude/settings.json", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
 
 # Rules the PreToolUse guard applies (scripts/hooks/guard.ts). Each is a regular expression
 # matched against a Bash command, with the reason shown to the agent when it is denied.
