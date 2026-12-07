@@ -114,7 +114,7 @@ pattern = '--no-verify\b|(^|\s)git\s+commit\b.*\s-[a-zA-Z]*n[a-zA-Z]*(\s|$)'
 reason = "the pre-push hook is the merge gate; skipping a git hook is a defect (directives 05, 19, 25)"
 
 [[guard.bash]]
-pattern = '(^|\s)git\s+push\b.*(\s--force(-with-lease|-if-includes)?\b|\s-[a-zA-Z]*f[a-zA-Z]*\b|\s\+\S)'
+pattern = '(^|\s)git\s+push\b[^|;&]*(\s--force(-with-lease|-if-includes)?\b|\s-[a-zA-Z]*f[a-zA-Z]*\b|\s\+[A-Za-z])'
 reason = "no force push: a pushed branch is what passed the gate; rebase onto origin/main and push a new branch instead (directives 05, 25)"
 
 [[guard.bash]]

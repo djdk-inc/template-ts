@@ -60,7 +60,15 @@ test("the guard denies bypassing the gate", () => {
 });
 
 test("the guard allows ordinary work", () => {
-  for (const command of ["git status", "git commit -m 'note the main idea'", "git push -u origin work/main-menu", "git push --follow-tags origin work/x", "land work/a work/b"]) {
+  for (const command of [
+    "git status",
+    "git commit -m 'note the main idea'",
+    "git push -u origin work/main-menu",
+    "git push --follow-tags origin work/x",
+    "start=$(date +%s); git push -u origin HEAD > work/push.txt 2>&1; echo $(( $(date +%s) - start ))",
+    "git push origin work/x && rm -rf work/y",
+    "land work/a work/b"
+  ]) {
     expect(denied(command)).toBe(false);
   }
 });
