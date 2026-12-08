@@ -1,0 +1,134 @@
+# enforcement.toml — the one map from development directives to the code that enforces them
+# Source of the directives: https://github.com/djdk-inc/development (AGENTS.md index).
+# tests/conformance/enforcement.test.ts fails closed: a directive with no entry, a mechanism
+# path that does not exist, or a prose-only entry with no reason fails the gate.
+# When the directives repo adds a directive, raise directives_through and map it here.
+
+directives_through = 26
+
+[directive.1]
+name = "Outcome and definition of done"
+enforced_by = ["scripts/goal.ts", "goals/check.template.py", "scripts/hooks/stop-gate.ts"]
+
+[directive.2]
+name = "Process"
+prose_reason = "the order of work (prose, then solution, then edge cases) is how a session works, not a property of the tree"
+
+[directive.3]
+name = "Code style"
+enforced_by = ["rules/no-comments.yml", "rules/no-console-debug.yml", "scripts/check.ts", "tsconfig.json", "scripts/hooks/after-edit.ts"]
+
+[directive.4]
+name = "Testing, evals and traces"
+enforced_by = ["tests/conformance/fr-coverage.test.ts", "scripts/run-tmp.ts", "evals/run.ts", "tests/e2e/smoke.spec.ts"]
+
+[directive.5]
+name = "Git and toolchain"
+enforced_by = ["scripts/hooks/guard.ts", ".claude/settings.json", ".github/workflows/ci.yml"]
+
+[directive.6]
+name = "Reliability and determinism"
+enforced_by = ["scripts/land.ts", "scripts/release.ts"]
+
+[directive.7]
+name = "Sources and extraction map"
+prose_reason = "a provenance map of the directives repo itself; a project has nothing to check against it"
+
+[directive.8]
+name = "Agentic engineering heuristics"
+enforced_by = ["rules/no-console-debug.yml", "tsconfig.json"]
+
+[directive.9]
+name = "Permissioning"
+prose_reason = "applies to an installed application's consent flow; the template ships no application entry point"
+
+[directive.10]
+name = "Parallelism"
+enforced_by = ["scripts/gate.ts", "playwright.config.ts"]
+
+[directive.11]
+name = "Single entry points"
+enforced_by = ["tests/conformance/single-entry-points.test.ts", "enforcement.toml", "budgets.toml"]
+
+[directive.12]
+name = "Small-subset iteration"
+prose_reason = "a property of an iteration task's plan, checked in that task's goal checker, not of the repo"
+
+[directive.13]
+name = "Performance budgets"
+enforced_by = ["budgets.toml", "scripts/gate.ts"]
+
+[directive.14]
+name = "Versioning"
+enforced_by = ["scripts/release.ts", "tests/conformance/versioning.test.ts"]
+
+[directive.15]
+name = "Clean separation"
+enforced_by = [".gitignore", "scripts/hooks/guard.ts", "tools/semgrep.yml", "scripts/gate.ts", "tests/conformance/owner-identity.test.ts"]
+
+[directive.16]
+name = "Isolated parallel execution"
+enforced_by = ["scripts/worktree.ts", "scripts/land.ts", "scripts/run-tmp.ts", "scripts/hooks/guard.ts"]
+
+[directive.17]
+name = "Local releases"
+enforced_by = ["scripts/release.ts"]
+
+[directive.18]
+name = "Tests see the real surface"
+enforced_by = ["tests/e2e/hostile.spec.ts", "tests/fixtures/hostile/media.ts"]
+
+[directive.19]
+name = "Absence is not a pass"
+enforced_by = ["tests/conformance/enforcement.test.ts", "tests/conformance/gate-selection.test.ts", "tests/conformance/canaries.test.ts"]
+
+[directive.20]
+name = "Budgets are tests"
+enforced_by = ["budgets.toml", "tests/conformance/budgets.test.ts", "scripts/gate.ts"]
+
+[directive.21]
+name = "One task, one VM"
+prose_reason = "a dispatch property of the frontend agent's sessions, not checkable inside one repo"
+
+[directive.22]
+name = "Frontend owns the queue and landing"
+enforced_by = ["scripts/land.ts", ".claude/settings.json", "scripts/hooks/guard.ts"]
+
+[directive.23]
+name = "Fast gate"
+enforced_by = ["scripts/gate.ts", "scripts/land.ts", "tests/support/free-port.ts", "tests/conformance/gate-selection.test.ts", "tests/conformance/ports.test.ts"]
+
+[directive.24]
+name = "In-flight board"
+prose_reason = "the board lives in the claude.ai artifact store, outside any repo"
+
+[directive.25]
+name = "No CI: the pre-push gate is the merge gate"
+enforced_by = [".githooks/pre-push", ".githooks/gate", ".githooks/check", "scripts/setup.ts", "scripts/hooks/guard.ts", ".claude/settings.json", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
+
+[directive.26]
+name = "Decide, don't ask: interrupts are mined weekly and settled up front"
+enforced_by = [".claude/settings.json", "scripts/hooks/dev-tools.ts", "tests/conformance/autonomy-hooks.test.ts"]
+
+# Rules the PreToolUse guard applies (scripts/hooks/guard.ts). Each is a regular expression
+# matched against a Bash command, with the reason shown to the agent when it is denied.
+# This is the one deny list for the gate (directive 25); .claude/settings.json does not repeat it.
+[[guard.bash]]
+pattern = '--no-verify\b|(^|\s)git\s+commit\b.*\s-[a-zA-Z]*n[a-zA-Z]*(\s|$)'
+reason = "the pre-push hook is the merge gate; skipping a git hook is a defect (directives 05, 19, 25)"
+
+[[guard.bash]]
+pattern = '(^|\s)git\s+push\b[^|;&]*(\s--force(-with-lease|-if-includes)?\b|\s-[a-zA-Z]*f[a-zA-Z]*\b|\s\+[A-Za-z])'
+reason = "no force push: a pushed branch is what passed the gate; rebase onto origin/main and push a new branch instead (directives 05, 25)"
+
+[[guard.bash]]
+pattern = '(^|\s)git\s+push\b[^|;&]*[\s:](refs/heads/)?main(\s|$)'
+reason = "main moves only through the shared `land <branch...>`, which gates the combined tree first (directives 22, 23, 25)"
+
+[[guard.bash]]
+pattern = '[cC][oO][rR][eE]\.[hH][oO][oO][kK][sS][pP][aA][tT][hH]'
+reason = "core.hooksPath is .githooks, set by scripts/setup.ts; pointing it elsewhere turns the gate off (directives 19, 25)"
+
+[[guard.bash]]
+pattern = '(^|\s)LEFTHOOK(_EXCLUDE)?='
+reason = "turning git hooks off skips the gate (directives 19, 25)"

@@ -1,0 +1,137 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bun *)",
+      "Bash(bunx *)",
+      "Bash(git *)",
+      "Bash(gh pr *)",
+      "Bash(gh run *)",
+      "Bash(gh repo view *)",
+      "Bash(gh release *)",
+      "Bash(gh api repos/*/actions/*)",
+      "Bash(gh auth status *)"
+    ],
+    "deny": [
+      "Bash(gh repo delete *)"
+    ]
+  },
+  "sandbox": {
+    "excludedCommands": [
+      "gh *",
+      "bun run test",
+      "bun run test *",
+      "bun run test:e2e",
+      "bun run test:e2e *",
+      "bun run evals",
+      "bun run evals *",
+      "bunx playwright *",
+      "bun scripts/gate.ts",
+      "bun scripts/gate.ts *",
+      "bun run gate",
+      "bun run gate *"
+    ],
+    "network": {
+      "allowLocalBinding": true,
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "*.githubusercontent.com",
+        "registry.npmjs.org",
+        "cdn.playwright.dev",
+        "playwright.download.prss.microsoft.com",
+        "pypi.org",
+        "files.pythonhosted.org"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": [
+        "~/.bun/install/cache",
+        "~/.cache/uv"
+      ]
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/setup.ts --git-hooks",
+            "timeout": 10,
+            "statusMessage": "Installing the pre-push gate"
+          }
+        ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun scripts/setup.ts --hook",
+            "timeout": 300
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts install",
+            "timeout": 120,
+            "statusMessage": "Installing land and autonomy if TEMPLATE_DEV_TOOLS=1"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/guard.ts",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts hook ask",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/after-edit.ts",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/stop-gate.ts",
+            "timeout": 600
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts hook stop",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

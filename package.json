@@ -1,0 +1,27 @@
+{
+  "description": "<One line: what this project does, for whom.>",
+  "devDependencies": {
+    "@ast-grep/cli": "^0.51.3",
+    "@playwright/test": "1.56.1",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  },
+  "name": "template",
+  "packageManager": "bun@1.4.4",
+  "private": true,
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "check": "bun scripts/check.ts",
+    "evals": "bun evals/run.ts",
+    "land": "bun scripts/land.ts",
+    "release": "bun scripts/release.ts",
+    "test": "bun scripts/gate.ts --full",
+    "test:e2e": "bun run build && playwright test",
+    "test:unit": "bun scripts/gate.ts unit",
+    "typecheck": "tsc -p .",
+    "worktree": "bun scripts/worktree.ts",
+    "gate": "bun scripts/gate.ts"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
