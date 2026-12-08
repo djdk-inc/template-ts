@@ -33,7 +33,7 @@ This repo is a GitHub template repository. It carries the reusable structure of 
 3. Replace every `<placeholder>`: the project name and one-liner above, the description in `package.json`, the copyright holder in `LICENSE`, and the starter sections of `PRODUCT.md`, `HISTORY.md`, and `AGENTS.md`.
 4. Write the first real code in `src/ts/` (add `src/python/` or another language folder only when the project actually gains that language), and the first end-to-end test in `tests/e2e/`.
 5. Run `bun run test` — it must pass before the first commit counts.
-6. Commit on a branch and push it. The pre-push hook is the gate; never skip it. Land the branch with the shared `land <branch>`, the only way `main` moves; it reads the remote HEAD back to verify the landing.
+6. Commit on a branch and push it. The pre-push hook is the gate; never skip it. Land the branch with the shared `land <branch>`, the only way `main` moves; it reads the remote HEAD back to verify the landing. `land` and `autonomy` are the owner's private toolchain: set `TEMPLATE_DEV_TOOLS=1` to have SessionStart install them, or merge through your own review without them; their hooks skip with a message when they are missing.
 7. From then on, product work flows through `PRODUCT.md`: the owner publishes feature requests there, an agent picks one up by number and builds it end to end.
 8. To have an agent build unattended, start it headless from the repo root with the outcome as a `/goal`:
 

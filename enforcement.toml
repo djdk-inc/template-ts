@@ -108,7 +108,7 @@ enforced_by = [".githooks/pre-push", ".githooks/gate", ".githooks/check", "scrip
 
 [directive.26]
 name = "Decide, don't ask: interrupts are mined weekly and settled up front"
-enforced_by = [".claude/settings.json", "tests/conformance/autonomy-hooks.test.ts"]
+enforced_by = [".claude/settings.json", "scripts/hooks/dev-tools.ts", "tests/conformance/autonomy-hooks.test.ts"]
 
 # Rules the PreToolUse guard applies (scripts/hooks/guard.ts). Each is a regular expression
 # matched against a Bash command, with the reason shown to the agent when it is denied.

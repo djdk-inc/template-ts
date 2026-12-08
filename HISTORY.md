@@ -22,14 +22,14 @@ HOW TO USE THIS FILE
 
 `scripts/worktree.ts`, `scripts/land.ts`
 
-- Development directive 16, written after a day of parallel Stylist work ran in one shared tree (2026-12-03): a PRODUCT.md register row was clobbered, a merge-conflict marker was committed, FR numbers collided, agents staged each other's files, and one workstream's uncommitted changes broke another's test runs.
+- Development directive 16, written after a day of parallel work in another project ran in one shared tree (2026-12-03): a PRODUCT.md register row was clobbered, a merge-conflict marker was committed, FR numbers collided, agents staged each other's files, and one workstream's uncommitted changes broke another's test runs.
 - Each workstream gets its own session, branch (`work/<name>`), and worktree (`../<repo>-worktrees/<name>`). Landing is one sequential step: lock, rebase onto `main`, fast-forward, gate once on the merged result, push only on green. FR numbers are allocated by the landing step from an `FR-NNN` placeholder, so a number exists exactly once.
 
 ## Local releases
 
 `scripts/release.ts`, `.github/workflows/ci.yml`
 
-- A release path that depends on a single external CI is a single point of failure: on 2026-12-03 a GitHub billing flag froze a full day of finished Stylist work at the old build. Releases are therefore cut locally — bump, build, gate, tag, push, `gh release create` — and CI is kept only as a mirror that re-runs the gate.
+- A release path that depends on a single external CI is a single point of failure: on 2026-12-03 a GitHub billing flag froze a full day of finished work in another project at the old build. Releases are therefore cut locally — bump, build, gate, tag, push, `gh release create` — and CI is kept only as a mirror that re-runs the gate.
 
 ## Per-run test scratch and hostile fixtures
 
@@ -58,7 +58,7 @@ HOW TO USE THIS FILE
 
 - The directives were prose the template mostly followed but did not check: "no comments" had no rule for TypeScript, AGENTS.md told agents to bump the major version (against directive 14), and nothing failed when a directive had no enforcement at all. Development directive 03 says prose graduates to code once it is checkable; `enforcement.toml` makes that graduation visible and the conformance suite makes a missing mapping a red gate.
 - The gate's selection now fails closed (directive 19). Before, a path outside the app-source pattern (a workflow, `.claude/settings.json`, a new kind of file) ran only the check, so it could land without the suite; now any path no rule names runs everything. `--full` also skipped the typecheck when the tree had no diff, which is exactly the state `main` is released from; the full gate now always runs it, as directive 23 requires.
-- The hooks live in the project, not in Harness, because they call this project's own gate and rules; Harness keeps the cross-project loops (scorecard, steward). The guard fails closed: a guard that cannot read its rules denies the call instead of letting it through.
+- The hooks live in the project, not in the owner's cross-project tooling, because they call this project's own gate and rules; that tooling keeps the cross-project loops. The guard fails closed: a guard that cannot read its rules denies the call instead of letting it through.
 - Goal checkers are Python (directive 01 names a frozen Python checker) and self-contained, with their configuration embedded, so freezing the file freezes everything it checks.
 - ast-grep comes from npm (`@ast-grep/cli`) so it installs with `bun install` like every other tool; its postinstall is not trusted, so it resolves its platform binary at run time.
 
@@ -66,7 +66,7 @@ HOW TO USE THIS FILE
 
 `.githooks/pre-push`, `.githooks/gate`, `.githooks/check`, `scripts/gate.ts`, `scripts/setup.ts`, `enforcement.toml`, `.claude/settings.json`, `.github/workflows/ci.yml`, `scripts/land.ts`
 
-- Development directive 25 (2026-12-06): there is one environment and every tool runs on the Mac or a session VM, so a remote CI run repeats a check the pusher already ran. The gate moved into a committed git `pre-push` hook, and `main` moves only through the shared `land`, which runs that hook on the combined tree.
+- Development directive 25 (2026-12-06): there is one environment and every tool runs on the owner's machine or a session VM, so a remote CI run repeats a check the pusher already ran. The gate moved into a committed git `pre-push` hook, and `main` moves only through the shared `land`, which runs that hook on the combined tree.
 - `.githooks/` with `core.hooksPath`, not lefthook: the template never shipped a lefthook config or dependency, and a two-file shell hook needs no install step beyond one `git config`, which `scripts/setup.ts` makes idempotently (about 40 ms when already set, so it runs on every SessionStart).
 - The hook takes its diff base from the remote sha git passes on stdin, so a branch's second push gates only what changed since its first, and `land` (which passes `origin/main` as the remote sha) gates the whole combined change. An all-zeros sha (a new branch) or none falls back to `origin/<default>`; pushing several refs with different bases runs the full gate.
 - The hook never refuses a push to `main`: `land` runs it with `main`'s ref. Direct pushes to `main` are refused one layer up, by the PreToolUse guard.
@@ -87,6 +87,15 @@ HOW TO USE THIS FILE
 
 `.claude/settings.json`, `enforcement.toml`, `tests/conformance/autonomy-hooks.test.ts`
 
-- Development directive 26 came from mining every session transcript on the Mac (2026-11-10 to 2026-12-07). There were 754 interrupts over 1,431 human turns. 129 turns ended "Should I push / merge / land?" for work already requested. 31 of 41 questions with a "(Recommended)" option were answered by taking it or moving on.
+- Development directive 26 came from the owner's review of past sessions: most interrupts asked to push, merge or land work already requested, or asked a question whose "(Recommended)" option was then taken.
 - The hooks call the shared `autonomy` tool from djdk-inc/development, not a copy in this repo. The weekly miner updates the settled answers there, and every repo reads the same ledger.
-- SessionStart installs `land` and `autonomy` with `uv tool install` when either is missing. Before this, `land` was named as the path to `main` here but was not on PATH on the Mac.
+- SessionStart installs `land` and `autonomy` with `uv tool install` when either is missing. Before this, `land` was named as the path to `main` here but was not on PATH.
+
+## A stranger can use the template without the owner's toolchain (2026-12-08)
+
+`scripts/hooks/dev-tools.ts`, `.claude/settings.json`, `tests/conformance/autonomy-hooks.test.ts`, `enforcement.toml`, `README.md`, `AGENTS.md`
+
+- The template is public, and djdk-inc/development, which ships `autonomy` and `land`, is private. Before this, opening the repo in Claude Code ran `uv tool install git+https://github.com/djdk-inc/development` at every SessionStart: an unpinned install of remote code on anyone's machine, and a failed one for everyone without access. The Stop and AskUserQuestion hooks then called a missing `autonomy`, and the conformance test failed without it.
+- All three now go through `scripts/hooks/dev-tools.ts`. The install runs only when `TEMPLATE_DEV_TOOLS=1` and a tool is missing, and is pinned to one development commit; a missing `autonomy` or a failed install prints a `dev tools skipped:` line and exits 0, never blocks. The pin moves by editing `DEVELOPMENT`; an already-installed toolchain is never touched. This mirrors template-py's `scripts/hooks/dev_tools.py`.
+- The conformance test runs each hook command from `.claude/settings.json` with `autonomy`, `land` and the opt-in absent, proves the pin with a stub `uv`, and proves the pass-through with a stub `autonomy`; it no longer needs the real tool, so the gate is green for anyone.
+- Personal names, private project names and session statistics were cut from the docs; the reasons stay, attributed to the owner or to another project.

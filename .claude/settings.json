@@ -73,9 +73,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v autonomy >/dev/null && command -v land >/dev/null || uv tool install --quiet git+https://github.com/djdk-inc/development",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts install",
             "timeout": 120,
-            "statusMessage": "Installing land and autonomy"
+            "statusMessage": "Installing land and autonomy if TEMPLATE_DEV_TOOLS=1"
           }
         ]
       }
@@ -96,7 +96,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "autonomy hook ask",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts hook ask",
             "timeout": 30
           }
         ]
@@ -124,7 +124,7 @@
           },
           {
             "type": "command",
-            "command": "autonomy hook stop",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts hook stop",
             "timeout": 30
           }
         ]
