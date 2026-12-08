@@ -100,3 +100,14 @@ HOW TO USE THIS FILE
 - The conformance test runs each hook command from `.claude/settings.json` with `autonomy`, `land` and the opt-in absent, proves the pin with a stub `uv`, and proves the pass-through with a stub `autonomy`; it no longer needs the real tool, so the gate is green for anyone.
 - Personal names, private project names and session statistics were cut from the docs; the reasons stay, attributed to the owner or to another project.
 - The shared `land` numbers every `FR-NNN` heading in PRODUCT.md, code fences included, so the first landing rewrote the format example to `FR-1`. The example now reads `FR-<NNN>`, which land's pattern skips (as in template-py).
+
+## Nothing in a pushed change identifies the owner (2026-12-08)
+
+`tools/semgrep.yml`, `scripts/gate.ts`, `tests/conformance/owner-identity.test.ts`, `tests/conformance/gate-selection.test.ts`, `.claude/settings.json`, `enforcement.toml`, `AGENTS.md`, `README.md`
+
+- Ground: the audit for this public repo found 15 commits authored or committed with the owner's personal email, and lines in `AGENTS.md` and `HISTORY.md` naming the owner, the owner's machine and private projects. Development directive 15 already forbade it, but no check held it. This mirrors template-py's scan.
+- semgrep's `generic` mode is the rung (development directive 28): the shapes are loose alternatives over free text in any file type. It scans what a push publishes: every changed file, and `work/gate/commits.txt`, the author, committer and message of each pushed commit, which the gate writes out first because semgrep cannot read git metadata. A base the clone lacks widens the record to all of `HEAD`, never to nothing.
+- A documents-only push used to run nothing; it now runs this scan alone, because documents are where the leaks were.
+- semgrep has no npm package, so it runs through `uvx --from semgrep==<pin>`, with its settings, log and uv's tool directory under `work/` so it writes nothing in the home directory. The first run builds it into uv's cache (about two minutes); later runs take about 3 s. `.claude/settings.json` allows PyPI and `~/.cache/uv` so a sandboxed push can fetch it. A missing `uvx` makes the step red, not skipped (directive 19).
+- The public rules hold only shapes that name anyone: a personal mail domain, a home directory. The owner's own identifiers would leak by being listed in a public rule, so they live in `~/.config/semgrep/owner.yml` on the owner's machine; without it the gate says `skipped: owner rules`.
+- The canaries in `tests/conformance/owner-identity.test.ts` build their addresses and paths at run time, so the test file itself passes the full-tree scan.

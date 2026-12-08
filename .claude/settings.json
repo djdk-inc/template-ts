@@ -38,12 +38,15 @@
         "*.githubusercontent.com",
         "registry.npmjs.org",
         "cdn.playwright.dev",
-        "playwright.download.prss.microsoft.com"
+        "playwright.download.prss.microsoft.com",
+        "pypi.org",
+        "files.pythonhosted.org"
       ]
     },
     "filesystem": {
       "allowWrite": [
-        "~/.bun/install/cache"
+        "~/.bun/install/cache",
+        "~/.cache/uv"
       ]
     }
   },

@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
+import { availableParallelism, homedir } from "node:os";
 import path from "node:path";
 
-export type Selection = "none" | "partial" | "full";
-export type Step = { name: string; cmd: string[] };
+export type Selection = "documents" | "partial" | "full";
+export type Step = { name: string; cmd: string[]; env?: Record<string, string> };
 export type Plan = { changed: string[]; selection: Selection; steps: Step[] };
 type Result = Step & { code: number; seconds: number; log: string };
 
@@ -15,6 +15,17 @@ const UNIT = /^tests\/unit\/.+\.test\.ts$/;
 const SPEC = /^tests\/e2e\/.+\.spec\.ts$/;
 const CONFORMANCE = /^tests\/conformance\/.+\.test\.ts$/;
 const EVALS = /^evals\//;
+export const SEMGREP_RULES = "tools/semgrep.yml";
+export const OWNER_RULES = path.join(homedir(), ".config", "semgrep", "owner.yml");
+export const COMMITS = `${LOG_DIR}/commits.txt`;
+const COMMIT_FORMAT = "author: %an <%ae>%ncommitter: %cn <%ce>%n%B%n";
+const SEMGREP = ["uvx", "--from", "semgrep==1.187.0", "semgrep", "scan", "--error", "--metrics=off", "--disable-version-check", "--quiet"];
+export const STEP_ENV = {
+  SEMGREP_SETTINGS_FILE: "work/semgrep/settings.yml",
+  SEMGREP_LOG_FILE: "work/semgrep/semgrep.log",
+  SEMGREP_VERSION_CACHE_PATH: "work/semgrep/version",
+  UV_TOOL_DIR: "work/uv-tools"
+};
 
 function git(args: string[]): string {
   const r = Bun.spawnSync(["git", ...args], { stdout: "pipe", stderr: "pipe" });
@@ -57,33 +68,70 @@ function e2e(specs: string[]): Step {
   return { name: "e2e", cmd: ["sh", "-c", `bun scripts/build.ts && bunx playwright test ${specs.join(" ")}`.trim()] };
 }
 
-export function planFor(changed: string[] | null, full: boolean): Plan {
+function shown(file: string): string {
+  return file.startsWith(`${homedir()}/`) ? `~/${path.relative(homedir(), file)}` : file;
+}
+
+export function semgrep(paths: string[], owner = OWNER_RULES): Step {
+  const own = existsSync(owner) ? ["--config", owner] : [];
+  return { name: "semgrep", cmd: [...SEMGREP, "--config", SEMGREP_RULES, ...own, ...paths], env: STEP_ENV };
+}
+
+export function skipped(owner = OWNER_RULES): string[] {
+  return existsSync(owner) ? [] : [`owner rules — none at ${shown(owner)}`];
+}
+
+export function pushedCommits(base: string, head = "HEAD"): string {
+  try {
+    return git(["log", `--format=${COMMIT_FORMAT}`, `${base}..${head}`]);
+  } catch {
+    return git(["log", `--format=${COMMIT_FORMAT}`, head]);
+  }
+}
+
+export function commitRecord(base: string, record = COMMITS): string {
+  mkdirSync(path.dirname(record), { recursive: true });
+  writeFileSync(record, pushedCommits(base));
+  return record;
+}
+
+function identity(paths: string[], base: string): Step {
+  return semgrep([...paths, commitRecord(base)]);
+}
+
+export function planFor(changed: string[] | null, full: boolean, base = "origin/main"): Plan {
   if (changed === null || full) {
     return {
       changed: changed ?? [],
       selection: "full",
-      steps: [check, typecheck, astGrep([]), conformance, { name: "unit", cmd: ["bun", "scripts/gate.ts", "unit"] }, evals, e2e([])]
+      steps: [check, typecheck, astGrep([]), conformance, { name: "unit", cmd: ["bun", "scripts/gate.ts", "unit"] }, evals, e2e([]), identity(["."], base)]
     };
   }
+  const files = changed.filter((p) => existsSync(p));
   const live = changed.filter((p) => !DOCS.test(p));
-  if (live.length === 0) return { changed, selection: "none", steps: [] };
-  if (live.some((p) => !classified(p))) return { ...planFor(changed, true), changed };
+  if (live.length === 0) return { changed, selection: "documents", steps: [identity(files, base)] };
+  if (live.some((p) => !classified(p))) return { ...planFor(changed, true, base), changed };
   const present = live.filter((p) => existsSync(p));
   const units = present.filter((p) => UNIT.test(p));
   const specs = present.filter((p) => SPEC.test(p));
-  const steps: Step[] = [check, typecheck, astGrep(present.filter((p) => p.endsWith(".ts"))), conformance];
+  const steps: Step[] = [check, typecheck, astGrep(present.filter((p) => p.endsWith(".ts"))), conformance, identity(files, base)];
   if (units.length > 0) steps.push({ name: "unit", cmd: ["bun", "scripts/gate.ts", "unit", ...units] });
   if (live.some((p) => EVALS.test(p))) steps.push(evals);
   if (specs.length > 0) steps.push(e2e(specs));
   return { changed, selection: "partial", steps };
 }
 
+async function run(step: Step): Promise<[string, string, number]> {
+  if (Bun.which(step.cmd[0] as string) === null) return ["", `${step.cmd[0]} is not on PATH: ${step.name} cannot run, so the gate is red\n`, 127];
+  const proc = Bun.spawn(step.cmd, { stdout: "pipe", stderr: "pipe", env: { ...process.env, ...step.env } });
+  return Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+}
+
 async function execute(step: Step): Promise<Result> {
   mkdirSync(LOG_DIR, { recursive: true });
   const log = path.join(LOG_DIR, `${step.name}.log`);
   const started = performance.now();
-  const proc = Bun.spawn(step.cmd, { stdout: "pipe", stderr: "pipe" });
-  const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  const [out, err, code] = await run(step);
   writeFileSync(log, out + err);
   const seconds = (performance.now() - started) / 1000;
   console.log(`${code === 0 ? "PASS" : "FAIL"}  ${step.name.padEnd(12)} ${seconds.toFixed(1).padStart(6)}s  ${log}`);
@@ -93,8 +141,8 @@ async function execute(step: Step): Promise<Result> {
 function describe(plan: Plan): void {
   console.log(`${plan.changed.length} changed files`);
   console.log(`selection: ${plan.selection}`);
-  if (plan.selection === "none") console.log("  nothing to run (documents only)");
   for (const s of plan.steps) console.log(`  concurrent: ${s.name} — ${s.cmd.join(" ")}`);
+  for (const line of skipped()) console.log(`  skipped:    ${line}`);
 }
 
 async function budgetSeconds(): Promise<number> {
@@ -152,7 +200,7 @@ if (import.meta.main) {
   const args = mode === undefined ? [] : [mode, ...rest];
   const at = args.indexOf("--base");
   const base = at >= 0 ? (args[at + 1] ?? "origin/main") : (process.env.GATE_BASE ?? "origin/main");
-  const plan = planFor(changedFiles(base), args.includes("--full"));
+  const plan = planFor(changedFiles(base), args.includes("--full"), base);
   console.log(`base: ${args.includes("--full") ? "(full run)" : base}`);
   const sandboxed = process.env.SANDBOX_RUNTIME === "1" && plan.steps.some((s) => s.name === "e2e");
   if (args.includes("--dry-run")) {

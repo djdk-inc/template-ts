@@ -6,14 +6,14 @@ function names(changed: string[] | null, full = false): [string, string[]] {
   return [plan.selection, plan.steps.map((s) => s.name)];
 }
 
-test("documents only runs nothing", () => {
-  expect(names(["README.md", "docs/notes.md", "LICENSE"])).toEqual(["none", []]);
+test("documents only runs the identity scan alone", () => {
+  expect(names(["README.md", "docs/notes.md", "LICENSE"])).toEqual(["documents", ["semgrep"]]);
 });
 
 test("app source runs the full suite", () => {
   const [selection, steps] = names(["src/ts/main.ts"]);
   expect(selection).toBe("full");
-  for (const step of ["check", "typecheck", "ast-grep", "conformance", "unit", "evals", "e2e"]) expect(steps).toContain(step);
+  for (const step of ["check", "typecheck", "ast-grep", "conformance", "unit", "evals", "e2e", "semgrep"]) expect(steps).toContain(step);
 });
 
 test("one test file runs that file", () => {

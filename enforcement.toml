@@ -64,7 +64,7 @@ enforced_by = ["scripts/release.ts", "tests/conformance/versioning.test.ts"]
 
 [directive.15]
 name = "Clean separation"
-enforced_by = [".gitignore", "scripts/hooks/guard.ts"]
+enforced_by = [".gitignore", "scripts/hooks/guard.ts", "tools/semgrep.yml", "scripts/gate.ts", "tests/conformance/owner-identity.test.ts"]
 
 [directive.16]
 name = "Isolated parallel execution"
