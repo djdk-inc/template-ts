@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { outsideTmp } from "../../scripts/run-tmp";
@@ -108,4 +108,67 @@ test("after-edit reports a comment", () => {
   Bun.spawnSync(["rm", "-f", probe]);
   expect(out).toContain('"block"');
   expect(out).toContain("no-comments");
+});
+
+type Group = { hooks: { command: string }[] };
+const settings = JSON.parse(readFileSync(path.join(ROOT, ".claude", "settings.json"), "utf8")) as { hooks: Record<string, Group[]> };
+const commands = Object.values(settings.hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.map((h) => h.command)));
+const guardCommand = (): string => {
+  const found = commands.filter((c) => c.startsWith("s=scripts/hooks/guard.ts;"));
+  expect(found, "no single hook runs the guard").toHaveLength(1);
+  return found[0] as string;
+};
+
+function runCommand(command: string, cwd: string, projectDir: string, event: unknown, pathVar?: string) {
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: projectDir, ...(pathVar ? { PATH: pathVar } : {}) };
+  const r = Bun.spawnSync(["/bin/sh", "-c", command], { cwd, env, stdin: Buffer.from(JSON.stringify(event)), stdout: "pipe", stderr: "pipe" });
+  return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
+}
+
+function recordingBun(): { pathVar: string; record: string } {
+  const dir = mkdtempSync(path.join(outsideTmp(), "bin-"));
+  repos.push(dir);
+  const record = path.join(dir, "bun-cwd");
+  writeFileSync(path.join(dir, "bun"), `#!/bin/sh\npwd > "${record}"\n`);
+  chmodSync(path.join(dir, "bun"), 0o755);
+  return { pathVar: `${dir}:/usr/bin:/bin`, record };
+}
+
+test("every hook finds the repo from its cwd, or else from CLAUDE_PROJECT_DIR", () => {
+  const { pathVar, record } = recordingBun();
+  const scratch = repo("work/x");
+  for (const [cwd, projectDir] of [[path.join(ROOT, "scripts"), scratch], [scratch, ROOT]] as const) {
+    for (const command of commands) {
+      rmSync(record, { force: true });
+      const r = runCommand(command, cwd, projectDir, {}, pathVar);
+      expect(r.code, `${command}: ${r.err}`).toBe(0);
+      expect(realpathSync(readFileSync(record, "utf8").trim())).toBe(realpathSync(ROOT));
+    }
+  }
+});
+
+test("the guard judges from the repo when CLAUDE_PROJECT_DIR is a scratch folder", () => {
+  const scratch = repo("work/x");
+  const pushMain = runCommand(guardCommand(), path.join(ROOT, "scripts"), scratch, { tool_name: "Bash", tool_input: { command: "git push --force origin main" } });
+  const status = runCommand(guardCommand(), path.join(ROOT, "scripts"), scratch, { tool_name: "Bash", tool_input: { command: "git status" } });
+  expect([pushMain.code, status.code], pushMain.err + status.err).toEqual([0, 0]);
+  expect(pushMain.out).toContain('"deny"');
+  expect(status.out).not.toContain('"deny"');
+});
+
+test("a hook that cannot find its script says where it looked", () => {
+  const { pathVar, record } = recordingBun();
+  const scratch = repo("work/x");
+  const elsewhere = mkdtempSync(path.join(outsideTmp(), "elsewhere-"));
+  repos.push(elsewhere);
+  for (const command of commands) {
+    const r = runCommand(command, scratch, elsewhere, {}, pathVar);
+    const script = command.split(";", 1)[0]?.replace(/^s=/, "") ?? "";
+    expect(r.code, command).toBe(script.endsWith("guard.ts") ? 2 : 1);
+    expect(r.err.split("\n").filter(Boolean)).toHaveLength(1);
+    expect(r.err).toContain(script);
+    expect(r.err).toContain(elsewhere);
+    expect(r.err).not.toContain("error:");
+    expect(existsSync(record)).toBe(false);
+  }
 });

@@ -56,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/setup.ts --git-hooks",
+            "command": "s=scripts/setup.ts; d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/$s\" ] || d=$CLAUDE_PROJECT_DIR; [ -f \"$d/$s\" ] || { echo \"hook: $s is in neither the git root of $PWD nor CLAUDE_PROJECT_DIR ($CLAUDE_PROJECT_DIR); start the session in the repo or cd into it\" >&2; exit 1; }; cd \"$d\" && bun \"$s\" --git-hooks",
             "timeout": 10,
             "statusMessage": "Installing the pre-push gate"
           }
@@ -67,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/setup.ts --hook",
+            "command": "s=scripts/setup.ts; d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/$s\" ] || d=$CLAUDE_PROJECT_DIR; [ -f \"$d/$s\" ] || { echo \"hook: $s is in neither the git root of $PWD nor CLAUDE_PROJECT_DIR ($CLAUDE_PROJECT_DIR); start the session in the repo or cd into it\" >&2; exit 1; }; cd \"$d\" && bun \"$s\" --hook",
             "timeout": 300
           }
         ]
@@ -76,7 +76,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts install",
+            "command": "s=scripts/hooks/dev-tools.ts; d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/$s\" ] || d=$CLAUDE_PROJECT_DIR; [ -f \"$d/$s\" ] || { echo \"hook: $s is in neither the git root of $PWD nor CLAUDE_PROJECT_DIR ($CLAUDE_PROJECT_DIR); start the session in the repo or cd into it\" >&2; exit 1; }; cd \"$d\" && bun \"$s\" install",
             "timeout": 120,
             "statusMessage": "Installing land and autonomy if TEMPLATE_DEV_TOOLS=1"
           }
@@ -89,7 +89,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/guard.ts",
+            "command": "s=scripts/hooks/guard.ts; d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/$s\" ] || d=$CLAUDE_PROJECT_DIR; [ -f \"$d/$s\" ] || { echo \"hook: $s is in neither the git root of $PWD nor CLAUDE_PROJECT_DIR ($CLAUDE_PROJECT_DIR); start the session in the repo or cd into it\" >&2; exit 2; }; cd \"$d\" && bun \"$s\"",
             "timeout": 30
           }
         ]
@@ -99,7 +99,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts hook ask",
+            "command": "s=scripts/hooks/dev-tools.ts; d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/$s\" ] || d=$CLAUDE_PROJECT_DIR; [ -f \"$d/$s\" ] || { echo \"hook: $s is in neither the git root of $PWD nor CLAUDE_PROJECT_DIR ($CLAUDE_PROJECT_DIR); start the session in the repo or cd into it\" >&2; exit 1; }; cd \"$d\" && bun \"$s\" hook ask",
             "timeout": 30
           }
         ]
@@ -111,7 +111,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/after-edit.ts",
+            "command": "s=scripts/hooks/after-edit.ts; d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/$s\" ] || d=$CLAUDE_PROJECT_DIR; [ -f \"$d/$s\" ] || { echo \"hook: $s is in neither the git root of $PWD nor CLAUDE_PROJECT_DIR ($CLAUDE_PROJECT_DIR); start the session in the repo or cd into it\" >&2; exit 1; }; cd \"$d\" && bun \"$s\"",
             "timeout": 60
           }
         ]
@@ -122,12 +122,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/stop-gate.ts",
+            "command": "s=scripts/hooks/stop-gate.ts; d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/$s\" ] || d=$CLAUDE_PROJECT_DIR; [ -f \"$d/$s\" ] || { echo \"hook: $s is in neither the git root of $PWD nor CLAUDE_PROJECT_DIR ($CLAUDE_PROJECT_DIR); start the session in the repo or cd into it\" >&2; exit 1; }; cd \"$d\" && bun \"$s\"",
             "timeout": 600
           },
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bun scripts/hooks/dev-tools.ts hook stop",
+            "command": "s=scripts/hooks/dev-tools.ts; d=$(git rev-parse --show-toplevel 2>/dev/null); [ -f \"$d/$s\" ] || d=$CLAUDE_PROJECT_DIR; [ -f \"$d/$s\" ] || { echo \"hook: $s is in neither the git root of $PWD nor CLAUDE_PROJECT_DIR ($CLAUDE_PROJECT_DIR); start the session in the repo or cd into it\" >&2; exit 1; }; cd \"$d\" && bun \"$s\" hook stop",
             "timeout": 30
           }
         ]

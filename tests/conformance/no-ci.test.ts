@@ -71,5 +71,5 @@ test("a push of only deletes or tags is not gated", () => {
 test("every session installs the git hook", () => {
   const settings = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as { hooks: { SessionStart: Hook[] } };
   const always = settings.hooks.SessionStart.filter((h) => h.matcher === undefined).flatMap((h) => h.hooks.map((c) => c.command));
-  expect(always.some((c) => c.includes("scripts/setup.ts --git-hooks"))).toBe(true);
+  expect(always.some((c) => c.startsWith("s=scripts/setup.ts;") && c.endsWith('"$s" --git-hooks'))).toBe(true);
 });

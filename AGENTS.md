@@ -86,6 +86,7 @@ The gate is fast by construction (development directive 23):
 The directives in [djdk-inc/development](https://github.com/djdk-inc/development) (the owner's private toolchain; optional) are enforced by code wherever code can check them. `enforcement.toml` is the one map from each directive to the hook, rule, script or test that enforces it, or to the reason it is still prose. `tests/conformance/enforcement.test.ts` fails the gate when a directive has no entry, a mechanism path is missing, or a prose-only entry gives no reason.
 
 - Claude Code hooks (`.claude/settings.json`, code in `scripts/hooks/`):
+  - Every hook runs from the git root of the session's cwd, else `CLAUDE_PROJECT_DIR`; a hook that finds its script in neither prints one line saying where it looked, and the guard then denies the call.
   - PreToolUse `guard.ts`: denies skipping the git hooks (`--no-verify`, `LEFTHOOK=0`, any `core.hooksPath`), any force push, pushing `main` (it moves only through `land`), edits on the `main` branch, and edits to a frozen goal checker. Its Bash rules live in `enforcement.toml` under `[[guard.bash]]`. If it cannot read its rules it denies (fails closed).
   - PostToolUse `after-edit.ts`: runs ast-grep on each edited TypeScript file; what it finds comes back to the session at once.
   - Stop `stop-gate.ts`: a turn cannot end with the gate red on the tree's diff, or with the goal named in `work/goal` red or tampered. It holds one round; a second stop is let through so a blocked session can say what it lacks.

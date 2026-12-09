@@ -111,3 +111,12 @@ HOW TO USE THIS FILE
 - semgrep has no npm package, so it runs through `uvx --from semgrep==<pin>`, with its settings, log and uv's tool directory under `work/` so it writes nothing in the home directory. The first run builds it into uv's cache (about two minutes); later runs take about 3 s. `.claude/settings.json` allows PyPI and `~/.cache/uv` so a sandboxed push can fetch it. A missing `uvx` makes the step red, not skipped (directive 19).
 - The public rules hold only shapes that name anyone: a personal mail domain, a home directory. The owner's own identifiers would leak by being listed in a public rule, so they live in `~/.config/semgrep/owner.yml` on the owner's machine; without it the gate says `skipped: owner rules`.
 - The canaries in `tests/conformance/owner-identity.test.ts` build their addresses and paths at run time, so the test file itself passes the full-tree scan.
+
+## Hooks find the repo from their cwd (2026-12-08)
+
+`.claude/settings.json`, `tests/conformance/hooks.test.ts`, `tests/conformance/autonomy-hooks.test.ts`, `tests/conformance/no-ci.test.ts`
+
+- Every hook ran `cd "$CLAUDE_PROJECT_DIR" && bun scripts/...`, and `bun scripts/setup.ts --hook` ran wherever the hook started. A desktop session started in a scratch folder and then moved into the repo keeps `CLAUDE_PROJECT_DIR` on the scratch folder, so every hook failed to open its script; template-py hit it first (its c40b888 is the same fix).
+- Each hook now takes the git root of its cwd when that root holds its script, else `CLAUDE_PROJECT_DIR`. The cwd comes first because it follows the session after a directory change; the variable stays as the fallback for a session that moved out of the repo.
+- When neither holds the script, the hook prints one line naming the script, both places it looked, and the fix. The guard exits 2, so the call is denied (directive 19). The other hooks exit 1: an exit 2 from the Stop hook would block every stop with no way out.
+- The resolver is inline in each command, not a shared script, because a shared script would be lost the same way.

@@ -17,7 +17,7 @@ const commands = (event: string, matcher?: string): string[] =>
 
 function devToolCommand(args: string): string {
   const every = [...commands("SessionStart"), ...commands("PreToolUse", "AskUserQuestion"), ...commands("Stop")];
-  const found = every.filter((c) => c.endsWith(`scripts/hooks/dev-tools.ts ${args}`));
+  const found = every.filter((c) => c.startsWith("s=scripts/hooks/dev-tools.ts;") && c.endsWith(`"$s" ${args}`));
   expect(found, `no single hook runs dev-tools.ts ${args}`).toHaveLength(1);
   return found[0] as string;
 }
