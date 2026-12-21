@@ -65,6 +65,7 @@ The pre-push gate is the gate; `bun run test` is its full run. Done means it pas
 
 ```sh
 bun scripts/setup.ts   # git hook, dependencies from bun.lock, Chromium if missing
+just build | just test | just release [--bump patch|minor]   # the front door (directive 49): each recipe is one call into bun; `just --list`
 bun run test           # everything (gate --full): check, typecheck, ast-grep, conformance, unit, evals and the browser suite at once
 bun run gate           # only what the diff vs origin/main touches (--base REF, --dry-run)
 .githooks/check --base origin/main   # exactly what git push runs: setup, then the diff-selected gate

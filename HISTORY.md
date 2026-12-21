@@ -120,3 +120,10 @@ HOW TO USE THIS FILE
 - Each hook now takes the git root of its cwd when that root holds its script, else `CLAUDE_PROJECT_DIR`. The cwd comes first because it follows the session after a directory change; the variable stays as the fallback for a session that moved out of the repo.
 - When neither holds the script, the hook prints one line naming the script, both places it looked, and the fix. The guard exits 2, so the call is denied (directive 19). The other hooks exit 1: an exit 2 from the Stop hook would block every stop with no way out.
 - The resolver is inline in each command, not a shared script, because a shared script would be lost the same way.
+
+## just is the front door (2026-12-21)
+
+- Files: `justfile`, `tools/binaries.toml`, `scripts/binaries.ts`, `scripts/setup.ts`, `tests/conformance/justfile.test.ts`.
+- Owner's words: "I typically want tests, releases, etc. to be run through the stack specific build tool, and then just invoked with just. just should not be doing any complicated anything ... same across stacks for invocation, but for each stack, the code might be a little different." Development directive 49. Why: eavesdropper's `scripts/swift.py` was a hand-written build graph, and an agent asking "how do I build or test this?" had no one answer across repos.
+- Decided: `just build`, `just test`, `just release` are the same names in every stack; here each is one `bun run` call into `package.json`. `just` is pinned in `tools/binaries.toml` (sha256 from the release's `SHA256SUMS`, checked in `scripts/binaries.ts`) and `scripts/setup.ts` installs it to `~/.local/bin`, so it is on PATH in a fresh shell. The conformance test holds the three recipes to one call with no pipes, conditionals or loops.
+

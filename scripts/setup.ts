@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { installBinaries } from "./binaries";
 
 const root = path.resolve(import.meta.dir, "..");
 const hook = process.argv.includes("--hook");
@@ -29,6 +30,7 @@ async function setup(): Promise<string[]> {
   const lines = [installGitHooks()];
   run(["bun", "install", "--frozen-lockfile"]);
   lines.push("dependencies: installed from bun.lock");
+  lines.push(...(await installBinaries()));
   if (await chromiumInstalled()) {
     lines.push("chromium: present");
   } else {
