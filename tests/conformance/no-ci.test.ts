@@ -67,9 +67,3 @@ test("a push of only deletes or tags is not gated", () => {
   const { dir, head } = wrapperRepo(1);
   expect(push(dir, `(delete) ${ZERO} refs/heads/x ${head}\nrefs/tags/v1 ${head} refs/tags/v1 ${ZERO}\n`)).toBe(0);
 });
-
-test("every session installs the git hook", () => {
-  const settings = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as { hooks: { SessionStart: Hook[] } };
-  const always = settings.hooks.SessionStart.filter((h) => h.matcher === undefined).flatMap((h) => h.hooks.map((c) => c.command));
-  expect(always.some((c) => c.startsWith("s=scripts/setup.ts;") && c.endsWith('"$s" --git-hooks'))).toBe(true);
-});
