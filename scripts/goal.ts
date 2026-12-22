@@ -69,7 +69,7 @@ function main(): number {
   }
   console.log(`\nfrozen and red first: ${checker}`);
   console.log(`/goal cd ${dir} && shasum -a 256 -c check.py.sha256 && python3 check.py exits 0`);
-  console.log(`point the Stop hook at it: echo ${dir} > work/goal`);
+  console.log(`run it before ending the session`);
   return 0;
 }
 

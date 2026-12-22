@@ -8,7 +8,7 @@ directives_through = 26
 
 [directive.1]
 name = "Outcome and definition of done"
-enforced_by = ["scripts/goal.ts", "goals/check.template.py", "scripts/hooks/stop-gate.ts"]
+enforced_by = ["scripts/goal.ts", "goals/check.template.py"]
 
 [directive.2]
 name = "Process"
@@ -16,7 +16,7 @@ prose_reason = "the order of work (prose, then solution, then edge cases) is how
 
 [directive.3]
 name = "Code style"
-enforced_by = ["rules/no-comments.yml", "rules/no-console-debug.yml", "scripts/check.ts", "tsconfig.json", "scripts/hooks/after-edit.ts"]
+enforced_by = ["rules/no-comments.yml", "rules/no-console-debug.yml", "scripts/check.ts", "tsconfig.json"]
 
 [directive.4]
 name = "Testing, evals and traces"
@@ -24,7 +24,7 @@ enforced_by = ["tests/conformance/fr-coverage.test.ts", "scripts/run-tmp.ts", "e
 
 [directive.5]
 name = "Git and toolchain"
-enforced_by = ["scripts/hooks/guard.ts", ".claude/settings.json", ".github/workflows/ci.yml"]
+enforced_by = [".github/workflows/ci.yml"]
 
 [directive.6]
 name = "Reliability and determinism"
@@ -64,11 +64,11 @@ enforced_by = ["scripts/release.ts", "tests/conformance/versioning.test.ts"]
 
 [directive.15]
 name = "Clean separation"
-enforced_by = [".gitignore", "scripts/hooks/guard.ts", "tools/semgrep.yml", "scripts/gate.ts", "tests/conformance/owner-identity.test.ts"]
+enforced_by = [".gitignore", "tools/semgrep.yml", "scripts/gate.ts", "tests/conformance/owner-identity.test.ts"]
 
 [directive.16]
 name = "Isolated parallel execution"
-enforced_by = ["scripts/worktree.ts", "scripts/land.ts", "scripts/run-tmp.ts", "scripts/hooks/guard.ts"]
+enforced_by = ["scripts/worktree.ts", "scripts/land.ts", "scripts/run-tmp.ts"]
 
 [directive.17]
 name = "Local releases"
@@ -92,7 +92,7 @@ prose_reason = "a dispatch property of the frontend agent's sessions, not checka
 
 [directive.22]
 name = "Frontend owns the queue and landing"
-enforced_by = ["scripts/land.ts", ".claude/settings.json", "scripts/hooks/guard.ts"]
+enforced_by = ["scripts/land.ts", ".claude/settings.json"]
 
 [directive.23]
 name = "Fast gate"
@@ -104,31 +104,8 @@ prose_reason = "the board lives in the claude.ai artifact store, outside any rep
 
 [directive.25]
 name = "No CI: the pre-push gate is the merge gate"
-enforced_by = [".githooks/pre-push", ".githooks/gate", ".githooks/check", "scripts/setup.ts", "scripts/hooks/guard.ts", ".claude/settings.json", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
+enforced_by = [".githooks/pre-push", ".githooks/gate", ".githooks/check", "scripts/setup.ts", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
 
 [directive.26]
 name = "Decide, don't ask: interrupts are mined weekly and settled up front"
-enforced_by = [".claude/settings.json", "scripts/hooks/dev-tools.ts", "tests/conformance/autonomy-hooks.test.ts"]
-
-# Rules the PreToolUse guard applies (scripts/hooks/guard.ts). Each is a regular expression
-# matched against a Bash command, with the reason shown to the agent when it is denied.
-# This is the one deny list for the gate (directive 25); .claude/settings.json does not repeat it.
-[[guard.bash]]
-pattern = '--no-verify\b|(^|\s)git\s+commit\b.*\s-[a-zA-Z]*n[a-zA-Z]*(\s|$)'
-reason = "the pre-push hook is the merge gate; skipping a git hook is a defect (directives 05, 19, 25)"
-
-[[guard.bash]]
-pattern = '(^|\s)git\s+push\b[^|;&]*(\s--force(-with-lease|-if-includes)?\b|\s-[a-zA-Z]*f[a-zA-Z]*\b|\s\+[A-Za-z])'
-reason = "no force push: a pushed branch is what passed the gate; rebase onto origin/main and push a new branch instead (directives 05, 25)"
-
-[[guard.bash]]
-pattern = '(^|\s)git\s+push\b[^|;&]*[\s:](refs/heads/)?main(\s|$)'
-reason = "main moves only through the shared `land <branch...>`, which gates the combined tree first (directives 22, 23, 25)"
-
-[[guard.bash]]
-pattern = '[cC][oO][rR][eE]\.[hH][oO][oO][kK][sS][pP][aA][tT][hH]'
-reason = "core.hooksPath is .githooks, set by scripts/setup.ts; pointing it elsewhere turns the gate off (directives 19, 25)"
-
-[[guard.bash]]
-pattern = '(^|\s)LEFTHOOK(_EXCLUDE)?='
-reason = "turning git hooks off skips the gate (directives 19, 25)"
+prose_reason = "the autonomy ledger lives in djdk-inc/development; this repo keeps no Claude Code hook that consults it"

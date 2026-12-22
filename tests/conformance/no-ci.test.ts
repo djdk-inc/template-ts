@@ -9,8 +9,6 @@ afterAll(() => {
   for (const dir of repos) rmSync(dir, { recursive: true, force: true });
 });
 
-type Hook = { matcher?: string; hooks: { command: string }[] };
-
 test("every workflow runs only by hand", () => {
   const files = [...new Bun.Glob(".github/workflows/*.{yml,yaml}").scanSync({ cwd: ".", dot: true })];
   expect(files.length).toBeGreaterThan(0);

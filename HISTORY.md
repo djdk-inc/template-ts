@@ -127,3 +127,9 @@ HOW TO USE THIS FILE
 - Owner's words: "I typically want tests, releases, etc. to be run through the stack specific build tool, and then just invoked with just. just should not be doing any complicated anything ... same across stacks for invocation, but for each stack, the code might be a little different." Development directive 49. Why: eavesdropper's `scripts/swift.py` was a hand-written build graph, and an agent asking "how do I build or test this?" had no one answer across repos.
 - Decided: `just build`, `just test`, `just release` are the same names in every stack; here each is one `bun run` call into `package.json`. `just` is pinned in `tools/binaries.toml` (sha256 from the release's `SHA256SUMS`, checked in `scripts/binaries.ts`) and `scripts/setup.ts` installs it to `~/.local/bin`, so it is on PATH in a fresh shell. The conformance test holds the three recipes to one call with no pipes, conditionals or loops.
 
+## Claude Code hooks retired (2026-12-21)
+
+`scripts/hooks/`, `tests/conformance/hooks.test.ts`, `tests/conformance/autonomy-hooks.test.ts`, `enforcement.toml`, `AGENTS.md`, `README.md`
+
+- Owner policy: no repo keeps a Claude Code hook or a write-blocking guard. `.claude/settings.json` already carried no `hooks` key; the four scripts and their two tests were unused, so they are deleted.
+- The `[[guard.bash]]` deny list went with the guard. The gate is the git pre-push hook, the shared `land`, and the GitHub ruleset on `main`. Directive 26 is mapped as prose because its mechanism lives in djdk-inc/development.
