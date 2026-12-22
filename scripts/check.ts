@@ -52,7 +52,7 @@ const GUIDANCE: Record<Rule, string> = {
   "toml-comments": "remove the comment, or mark it '# exception: <reason>'",
   "typescript-only": "TypeScript only",
   "src-layout": "src/ holds code only, one folder per language (src/ts/...)",
-  "second-config-home": "a second config home; keep one (package.json, tsconfig.json, biome.json, lefthook.toml)",
+  "second-config-home": "a second config home; keep one (package.json, tsconfig.json, biome.json, baseline.local.toml)",
   "config-is-toml": "human-edited config is TOML (YAML only where a tool requires it)",
   "data-bundled": "data is pointed to, never bundled; keep it in its own home and reference its path",
   "file-too-big": "over repo.max_file_bytes (budgets.toml); point to data, never bundle",

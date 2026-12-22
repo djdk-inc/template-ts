@@ -1,0 +1,23 @@
+[project]
+name = "template-ts"
+python = "3.14"
+
+[gate]
+lint = "none"
+typecheck = "none"
+test = "none"
+ast_grep = true
+
+[tools]
+extra = ["bun"]
+
+[network]
+app = "template-ts"
+
+[system]
+commands = ["uv", "git", "gh"]
+keyring = true
+
+[commands]
+build = "bun run build"
+release = "bun run release --"

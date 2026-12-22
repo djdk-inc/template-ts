@@ -10,7 +10,7 @@ function unlocked(text: string): string[] {
 
 test("every bunx call runs only what bun.lock installed", () => {
   const files = [...new Bun.Glob(FILES).scanSync(".")].filter((f) => !f.endsWith("locked-tools.test.ts") && !f.includes("fixtures/"));
-  const config = ["package.json", "lefthook.toml", "justfile", "playwright.config.ts"];
+  const config = ["package.json", "justfile", "playwright.config.ts"];
   const found = [...files, ...config].flatMap((f) => unlocked(readFileSync(f, "utf8")).map((line) => `${f}: ${line.trim()}`));
   expect(found).toEqual([]);
 });

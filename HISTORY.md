@@ -168,3 +168,13 @@ HOW TO USE THIS FILE
 - The script creates the Access application before it deploys, then requests the new URL without a session and deletes the deployment unless Access answers. A preview is private or it does not exist.
 - The deploy follows a green pre-push gate and never reddens it: hosting is not part of whether the code is right.
 - Not yet run against a live Cloudflare account; `tests/conformance/preview.test.ts` drives a fake API. Whether Access accepts `*.pages.dev` destinations through the API is unconfirmed; if it refuses, the script deploys nothing.
+
+## Settings and toolchain come from the baseline package (2026-12-22)
+
+`baseline.toml`, `baseline.local.toml`, `scripts/gate`, `scripts/gate.ts`, `pyproject.toml`
+
+- The owner asked for the template to drop its own settings and toolchain, pull them dynamically and run more permissively, as the development repo does.
+- `pyproject.toml` and `uv.lock` exist only because the package installs its tools into a uv environment. The version there is a placeholder; the project's version stays in `package.json`.
+- The package decides which changes need the full run, so the diff selection this repo had is gone.
+- This repo's checks are two steps in `baseline.local.toml`: the tree rules on every push, and `scripts/gate` for the rest. The preview deploy runs at the end of the second, because the package has no step after the gate.
+- The package has no network entry for this project, so its sandbox allows only the base hosts. Installing from the JavaScript registry inside the macOS sandbox needs an entry added to the package.

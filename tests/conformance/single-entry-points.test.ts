@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-const SKIP = /^(node_modules|work|dist|release|test-results|playwright-report)\//;
+const SKIP = /^(node_modules|work|dist|release|test-results|playwright-report|\.venv|\.baseline)\//;
 
 function definedIn(pattern: RegExp): string[] {
   return [...new Bun.Glob("**/*.{toml,ts,json,yml,yaml}").scanSync({ cwd: ".", dot: true })]
@@ -16,8 +16,8 @@ test("the version lives only in package.json", () => {
   expect(definedIn(new RegExp(`\\bversion\\b\\W+${escaped}\\b`))).toEqual(["package.json"]);
 });
 
-test("budget numbers live only in budgets.toml", () => {
-  expect(definedIn(/^full_seconds\s*=/m)).toEqual(["budgets.toml"]);
+test("budgets are tightened only in baseline.local.toml", () => {
+  expect(definedIn(/^full_seconds\s*=/m)).toEqual(["baseline.local.toml", "budgets.toml"]);
 });
 
 test("the directive map lives only in enforcement.toml", () => {

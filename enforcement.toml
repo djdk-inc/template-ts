@@ -11,7 +11,7 @@ prose_reason = "the order of work (prose, then solution, then edge cases) is how
 
 [directive.3]
 name = "Code style"
-enforced_by = ["rules/no-comments.yml", "rules/no-comments-bash.yml", "rules/no-comments-yaml.yml", "rules/no-console-debug.yml", "biome.json", "scripts/check.ts", "tsconfig.json", "tests/conformance/tree-rules.test.ts", "tests/conformance/canaries.test.ts"]
+enforced_by = ["rules/no-comments.yml", "baseline.toml", "rules/no-console-debug.yml", "biome.json", "scripts/check.ts", "tsconfig.json", "tests/conformance/tree-rules.test.ts", "tests/conformance/canaries.test.ts"]
 
 [directive.4]
 name = "Testing, evals and traces"
@@ -19,7 +19,7 @@ enforced_by = ["tests/conformance/fr-coverage.test.ts", "scripts/run-tmp.ts", "e
 
 [directive.5]
 name = "Git and toolchain"
-enforced_by = ["lefthook.toml", ".claude/settings.json", "scripts/check.ts", "tests/conformance/tree-rules.test.ts"]
+enforced_by = ["baseline.toml", "baseline.local.toml", "scripts/check.ts", "tests/conformance/tree-rules.test.ts"]
 
 [directive.6]
 name = "Reliability and determinism"
@@ -43,7 +43,7 @@ enforced_by = ["scripts/gate.ts", "playwright.config.ts"]
 
 [directive.11]
 name = "Single entry points"
-enforced_by = ["tests/conformance/single-entry-points.test.ts", "enforcement.toml", "budgets.toml"]
+enforced_by = ["tests/conformance/single-entry-points.test.ts", "enforcement.toml", "baseline.local.toml"]
 
 [directive.12]
 name = "Small-subset iteration"
@@ -51,7 +51,7 @@ prose_reason = "a property of an iteration task's plan, checked in that task's g
 
 [directive.13]
 name = "Performance budgets"
-enforced_by = ["budgets.toml", "scripts/gate.ts"]
+enforced_by = ["baseline.local.toml"]
 
 [directive.14]
 name = "Versioning"
@@ -59,7 +59,7 @@ enforced_by = ["scripts/release.ts", "tests/conformance/versioning.test.ts"]
 
 [directive.15]
 name = "Clean separation"
-enforced_by = ["lefthook.toml", ".gitignore", "scripts/check.ts", "tests/conformance/tree-rules.test.ts"]
+enforced_by = ["baseline.toml", ".gitignore", "scripts/check.ts", "tests/conformance/tree-rules.test.ts"]
 
 [directive.16]
 name = "Isolated parallel execution"
@@ -75,11 +75,11 @@ enforced_by = ["tests/e2e/hostile.spec.ts", "tests/fixtures/hostile/media.ts"]
 
 [directive.19]
 name = "Absence is not a pass"
-enforced_by = ["tests/conformance/enforcement.test.ts", "tests/conformance/gate-selection.test.ts", "tests/conformance/canaries.test.ts"]
+enforced_by = ["tests/conformance/enforcement.test.ts", "tests/conformance/canaries.test.ts"]
 
 [directive.20]
 name = "Budgets are tests"
-enforced_by = ["budgets.toml", "tests/conformance/budgets.test.ts", "scripts/gate.ts"]
+enforced_by = ["baseline.local.toml"]
 
 [directive.21]
 name = "One task, one VM"
@@ -87,11 +87,11 @@ prose_reason = "a dispatch property of the frontend agent's sessions, not checka
 
 [directive.22]
 name = "Frontend owns the queue and landing"
-enforced_by = ["scripts/pre-push", "goals/land.ts", "tests/conformance/land-goal.test.ts", ".claude/settings.json"]
+enforced_by = ["baseline.toml", "goals/land.ts", "tests/conformance/land-goal.test.ts"]
 
 [directive.23]
 name = "Fast gate"
-enforced_by = ["scripts/gate.ts", "tests/support/free-port.ts", "tests/conformance/gate-selection.test.ts", "tests/conformance/ports.test.ts"]
+enforced_by = ["scripts/gate.ts", "tests/support/free-port.ts", "tests/conformance/ports.test.ts"]
 
 [directive.24]
 name = "In-flight board"
@@ -99,7 +99,7 @@ prose_reason = "the board lives in the claude.ai artifact store, outside any rep
 
 [directive.25]
 name = "No CI: the pre-push gate is the merge gate"
-enforced_by = ["lefthook.toml", "scripts/pre-push", "scripts/gate", "scripts/gate.ts", "scripts/setup.ts", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
+enforced_by = ["baseline.toml", "scripts/gate", "scripts/gate.ts", "scripts/setup.ts", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
 
 [directive.26]
 name = "Decide, don't ask: interrupts are mined weekly and settled up front"

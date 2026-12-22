@@ -1,5 +1,0 @@
-[gate]
-full_seconds = 60
-
-[repo]
-max_file_bytes = 262144

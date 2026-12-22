@@ -1,6 +1,5 @@
-import { existsSync, readdirSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
-import { installBinaries } from "./binaries";
 
 const root = path.resolve(import.meta.dir, "..");
 
@@ -23,30 +22,15 @@ async function chromiumInstalled(): Promise<boolean> {
   return existsSync(chromium.executablePath());
 }
 
-function installHooks(): string {
-  if (!existsSync(path.join(root, ".git"))) return "hooks: skipped (not a git checkout)";
-  if (git(["config", "--get", "core.hooksPath"]) === ".githooks") git(["config", "--unset", "core.hooksPath"]);
-  const hooks = git(["rev-parse", "--path-format=absolute", "--git-path", "hooks"]);
-  if (existsSync(hooks)) for (const file of readdirSync(hooks)) if (file.endsWith(".sample")) rmSync(path.join(hooks, file));
-  run(["bunx", "--no-install", "lefthook", "install"]);
-  return "hooks: lefthook installed";
-}
-
-async function setup(binariesOnly: boolean): Promise<string[]> {
-  if (!binariesOnly) run(["bun", "install", "--frozen-lockfile"]);
-  const lines = await installBinaries();
-  if (await chromiumInstalled()) {
-    lines.push("chromium: present");
-  } else {
-    run(["bunx", "--no-install", "playwright", "install", "chromium"]);
-    lines.push("chromium: installed");
-  }
-  if (!binariesOnly) lines.push(installHooks());
-  return lines;
+async function setup(sync: boolean): Promise<string[]> {
+  if (sync) run(["bun", "install", "--frozen-lockfile"]);
+  if (await chromiumInstalled()) return ["chromium: present"];
+  run(["bunx", "--no-install", "playwright", "install", "chromium"]);
+  return ["chromium: installed"];
 }
 
 try {
-  console.log((await setup(process.argv.includes("--binaries"))).join("\n"));
+  console.log((await setup(!process.argv.includes("--no-sync"))).join("\n"));
 } catch (error) {
   console.error(`setup failed: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);

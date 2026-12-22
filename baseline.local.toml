@@ -1,0 +1,11 @@
+[budgets.gate]
+full_seconds = 60
+
+[[gate.step]]
+name = "tree"
+when = "always"
+cmd = ["bash", "scripts/gate", "tree"]
+
+[[gate.step]]
+name = "bun"
+cmd = ["bash", "scripts/gate"]

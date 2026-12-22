@@ -98,7 +98,7 @@ function main(): void {
   git(["switch", "--quiet", "-c", branch], root);
   writeFileSync(pkgPath, bumped);
   run(["bun", "scripts/build.ts"], root);
-  run(["bun", "scripts/gate.ts", "--full"], root);
+  run(["baseline", "gate", "--full"], root);
   const artifact = path.join(root, "release", `${pkg.name}-${next}.zip`);
   mkdirSync(path.dirname(artifact), { recursive: true });
   if (existsSync(artifact)) rmSync(artifact);

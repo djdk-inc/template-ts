@@ -6,9 +6,7 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dir, "..", "..");
 const CANARIES: Record<string, [file: string, source: string]> = {
   "no-comments": ["a.ts", "// a comment\nexport const value = 1;\n"],
-  "no-console-debug": ["b.ts", "export const value = 1;\nconsole.debug(value);\n"],
-  "no-comments-bash": ["c.sh", "#!/bin/sh\n# a comment\ntrue\n"],
-  "no-comments-yaml": ["d.yml", "# a comment\nkey: 1\n"]
+  "no-console-debug": ["b.ts", "export const value = 1;\nconsole.debug(value);\n"]
 };
 
 function scan(file: string): { code: number; out: string } {

@@ -8,3 +8,4 @@ playwright-report/
 dist/
 release/
 .claude/settings.local.json
+.venv/

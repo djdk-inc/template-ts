@@ -43,27 +43,28 @@ The agent brief for this repo. Rules that code can check live in code; this file
 
 What each check enforces is in its failure message.
 
-- Gate: `git push` runs `scripts/gate.ts --pre-push` (lefthook → `scripts/pre-push` → `scripts/gate`), over what the push touches; `--full` runs everything, and a full run over `gate.full_seconds` is red. There is no CI: `ci.yml` is kept disabled (`tests/conformance/no-ci.test.ts`).
-- `main` moves only through the shared `land <branch...>`: `scripts/pre-push` refuses a push to `main` from anywhere but land's scratch tree (`goals/land.md`).
-- Tree rules (`scripts/check.ts`, tests in `tests/conformance/tree-rules.test.ts`): TypeScript only, on Bun; `src/ts/` holds code only; one config home (`package.json`, `lefthook.toml`, `biome.json`); config is TOML; data is pointed to, never bundled (`repo.max_file_bytes` in `budgets.toml`); no backup copies; `CLAUDE.md` is the one line `@AGENTS.md`; a derived project has no `<Placeholder>` left; no comments in TOML.
+- Toolchain and settings come from the `baseline` package, never from this repo: `just setup` installs it and writes `.claude/settings.json`, `lefthook.toml`, `budgets.toml`, `uv.toml`, the shared recipes and the bun, gitleaks, lefthook, just and ast-grep binaries, all untracked. The repo holds `baseline.toml` and `baseline.local.toml` (its own gate steps, tighter budgets, extra deny rules).
+- Gate: `git push` runs `baseline hook pre-push`; it runs `scripts/gate` (this repo's steps) beside the shared ones, everything unless the push is documents only. `just test` runs everything, and a full run over `gate.full_seconds` is red. There is no CI: `ci.yml` is kept disabled (`tests/conformance/no-ci.test.ts`).
+- `main` moves only through the shared `land <branch...>`: the pre-push hook refuses a push to `main` from anywhere but land's scratch tree (`goals/land.md`).
+- Tree rules (`scripts/check.ts`, tests in `tests/conformance/tree-rules.test.ts`): TypeScript only, on Bun; `src/ts/` holds code only; one config home (`package.json`, `baseline.local.toml`, `biome.json`); config is TOML; data is pointed to, never bundled (`repo.max_file_bytes` in `budgets.toml`); no backup copies; `CLAUDE.md` is the one line `@AGENTS.md`; a derived project has no `<Placeholder>` left; no comments in TOML.
 - Same-change rules (`scripts/check.ts --diff`, run by the gate on the pushed range): `src/` changes carry `PRODUCT.md` or `HISTORY.md`; new `scripts/` and `rules/` files carry `HISTORY.md`; a docs- or test-only change never bumps the version.
-- Code rules: Biome lint and format, `tsc` strict, and ast-grep, which bans comments in TypeScript, Bash and YAML and `console.debug` (`rules/`). Every ast-grep rule has a canary in `tests/conformance/canaries.test.ts`.
-- Every tool comes from `bun.lock`: call it as `bunx --no-install <tool>` (`tests/conformance/locked-tools.test.ts`); gitleaks and `just` are pinned by checksum in `tools/binaries.toml`.
+- Code rules: Biome lint and format, `tsc` strict, and ast-grep, which bans comments in TypeScript and `console.debug` (`rules/`; the Bash and YAML rules are the shared package's). Every rule in `rules/` has a canary in `tests/conformance/canaries.test.ts`.
+- Every JavaScript tool comes from `bun.lock`: scripts call it as `bunx --no-install <tool>` (`tests/conformance/locked-tools.test.ts`). The settings deny typing `bunx` in a session; use `bun run <script>` or a `just` recipe.
 - Feature requests: one format (development directive 46), in `PRODUCT/FR-<n>/`; see PRODUCT.md. A `done` FR in PRODUCT.md is named by a test or eval (`tests/conformance/fr-coverage.test.ts`).
 - Traces (`src/ts/traces/`, PRODUCT.md FR-1, development directive 38): every command runs through `run` and reads, calls and reads the clock only through its recorder; register it in `traces.commands` in `package.json`. Raise an FR's `**Version:**` when its behaviour changes on purpose. `bun run traces replay` shadow-runs a sample. Guide: `docs/traces.md`.
 - Evals (`evals/run.ts`): a regression, a failure, or a newly passing case missing from `evals/baseline.json` fails the gate.
 - Tests: each run gets its own `work/test-tmp/<run>` as `TMPDIR` (`scripts/run-tmp.ts`); servers take their port from `freePort()` (`tests/conformance/ports.test.ts`). Browser tests (`tests/e2e/`) use the real surface; nothing is mocked. Hostile media fixtures live in `tests/fixtures/hostile/`.
-- Budgets live in `budgets.toml`, each read by a check (`tests/conformance/budgets.test.ts`).
+- Budgets come from the shared package; `baseline.local.toml` may only tighten them.
 - Versions live only in `package.json` and move only at release (`scripts/release.ts`; `x` is the owner's).
-- No Claude Code hooks: `.claude/settings.json` holds permissions and sandbox only.
+- No Claude Code hooks: the generated `.claude/settings.json` holds permissions and sandbox only.
 
 ## Workflow
 
 ```sh
 bun run worktree <name>                  # branch work/<name> + worktree ../<repo>-worktrees/<name>
-bun scripts/setup.ts                     # in every new clone or worktree: dependencies, pinned binaries, Chromium, hooks
+just setup                               # in every new clone or worktree: shared settings and tools, dependencies, Chromium, hooks
 just build | just test | just release [--bump patch|minor]   # the front door (directive 49); `just --list`
-bun run test                             # everything; `bun run gate` only what the diff touches
+just test                                # everything; `just gate` what the diff needs
 git push -u origin HEAD                  # the pre-push gate runs; a green push is ready to land
 land work/a work/b                       # gate the stacked branches, fast-forward main (optional toolchain)
 bun scripts/goal.ts new <name> --outcome '<command>'         # a frozen goal checker (directive 01)
