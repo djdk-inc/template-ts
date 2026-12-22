@@ -227,7 +227,11 @@ async function main(argv: string[]): Promise<number> {
     return 2;
   }
   if (sandboxed) console.log(`SKIP  e2e          ${SANDBOX_BROWSER}; an unsandboxed push or land runs it`);
-  return (await runGate(sandboxed ? withoutBrowser(plan) : plan)) ? 0 : 1;
+  const green = await runGate(sandboxed ? withoutBrowser(plan) : plan);
+  if (green && argv.includes("--pre-push") && plan.selection !== "documents") {
+    Bun.spawnSync(["sh", "-c", "bun scripts/build.ts && bun scripts/preview.ts --after-gate"], { stdout: "inherit", stderr: "inherit" });
+  }
+  return green ? 0 : 1;
 }
 
 if (import.meta.main) process.exit(await main(process.argv.slice(2)));

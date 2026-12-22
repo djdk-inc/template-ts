@@ -6,7 +6,8 @@
     "@playwright/test": "1.56.1",
     "@types/bun": "^1.4.5",
     "lefthook": "2.3.3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "4.177.0"
   },
   "name": "template",
   "packageManager": "bun@1.4.4",
@@ -24,7 +25,8 @@
     "gate": "bun scripts/gate.ts",
     "lint": "biome ci .",
     "format": "biome check --write .",
-    "traces": "bun src/ts/traces/cli.ts"
+    "traces": "bun src/ts/traces/cli.ts",
+    "preview": "bun run build && bun scripts/preview.ts"
   },
   "type": "module",
   "version": "0.1.0",
@@ -34,5 +36,8 @@
     "commands": {
       "main": "src/ts/main:hello"
     }
+  },
+  "preview": {
+    "secretProject": "djdk-inc"
   }
 }

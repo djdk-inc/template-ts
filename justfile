@@ -13,6 +13,9 @@ gate:
 release *args:
     bun run release {{args}}
 
+preview:
+    bun run preview
+
 contract fr:
     frsetup contract {{fr}}
 

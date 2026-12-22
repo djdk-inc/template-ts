@@ -1,22 +1,16 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 
-test("placeholder end-to-end: the built project reports its name and version", async () => {
-  const info = JSON.parse(readFileSync("dist/build-info.json", "utf8")) as {
-    name: string;
-    version: string;
-  };
-  expect(info.name).toBe("template");
+test("the built page loads in a real browser and reports its version", async ({ page }) => {
+  const info = JSON.parse(readFileSync("dist/build-info.json", "utf8")) as { name: string; version: string };
   expect(info.version).toMatch(/^\d+\.\d+\.\d+$/);
-  expect(existsSync("src/ts/main.ts")).toBe(true);
-});
-
-test("a real browser loads a page from a local server", async ({ page }) => {
-  const server = http.createServer((_, res) => {
-    res.writeHead(200, { "content-type": "text/html" });
-    res.end("<title>ready</title><h1>ready</h1>");
+  const server = http.createServer((request, response) => {
+    const file = request.url === "/" ? "index.html" : path.basename(request.url ?? "");
+    response.writeHead(200, { "content-type": file.endsWith(".html") ? "text/html" : "application/octet-stream" });
+    response.end(readFileSync(path.join("dist", file)));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {

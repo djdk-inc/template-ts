@@ -34,6 +34,8 @@ This repo is a GitHub template repository for TypeScript / Bun / web projects. I
 4. Write the first real code in `src/ts/`, and the first end-to-end test in `tests/e2e/`.
 5. Commit on a branch and `git push`: the pre-push hook runs the gate (`scripts/gate.ts`). A pushed, green branch is ready to land.
 6. Land it on `main` with `land <branch...>` from the owner's optional toolchain, or merge it yourself.
+Every pushed branch of a web app gets a preview link behind Cloudflare Access once the three secrets in `AGENTS.md` exist. The API token needs Cloudflare Pages edit, Access apps and policies edit, and Access identity providers edit, and Zero Trust must be enabled on the account.
+
 7. From then on, product work flows through `PRODUCT.md`.
 
 For Python projects, use [djdk-inc/template-py](https://github.com/djdk-inc/template-py) instead.

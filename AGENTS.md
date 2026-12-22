@@ -33,6 +33,12 @@ The agent brief for this repo. Rules that code can check live in code; this file
 - `run-policy.toml` pre-answers a run's decisions: land on green without asking, take the default at a fork, and what is denied. Follow it; do not ask what it already answers.
 - Before an FR's run, `just contract FR<n>` (no model call) prints the run's `/goal` line only when everything the run needs is there; `just eval FR<n>` is what that goal waits for. An FR folder holds `FR_<n>_CONTRACT.toml` and `FR_<n>_SETUP_EVAL.py` beside its outcome eval (frsetup, in template-py's `devtools/README.md`).
 
+## Apps are web apps
+
+- An app we build is a web app, built in the cloud and hosted ephemerally. A Mac app only when the owner asks for one: it needs the phone, a login, or is meant for the owner's Mac.
+- Every pushed branch gets a throwaway HTTPS preview on Cloudflare Pages behind Cloudflare Access, which mails the owner a one-time code (`scripts/preview.ts`, `just preview`). It runs after a green pre-push gate and says `SKIP` until the three secrets exist: `cloudflare-api-token`, `cloudflare-account-id` and `cloudflare-access-email` in the Secret Manager project `preview.secretProject` names in `package.json`. It never deploys without Access, and removes a preview that answers without it.
+- Keep the app static and do the work in the browser where it can be done there; `public/` is served as is, and Pages refuses a file over 25 MiB.
+
 ## Checked rules
 
 What each check enforces is in its failure message.

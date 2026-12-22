@@ -66,6 +66,7 @@ flowchart LR
 
 ## 3. Privacy and permissions
 
+- A preview of a pushed branch is served only after Cloudflare Access has mailed the owner a one-time code and it was entered.
 - Each run writes a redacted trace to `work/traces`, and keeps the redaction key in `~/.config/traces/key`.
 - <What leaves the user's machine: ideally "Nothing leaves your computer.">
 - Permissions this project needs, and why:

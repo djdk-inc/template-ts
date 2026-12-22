@@ -158,3 +158,13 @@ HOW TO USE THIS FILE
 - A read or call takes its step when requested, not when it resolves, so concurrent reads replay in the same order.
 - Replay rebuilds an error class only from built-ins, the command module's exports and `registerError`, never by importing a name found in a trace.
 - Ctrl-C leaves no trace, and integers above 2^53 lose precision.
+
+## Web apps with preview deploys by default (2026-12-22)
+
+`scripts/preview.ts`, `scripts/build.ts`, `scripts/gate.ts`, `public/_headers`, `src/ts/index.html`, `tests/conformance/preview.test.ts`
+
+- The owner builds apps as web apps in the cloud and only needs one alive while looking at a feature; a Mac app is the exception, for the phone, logins or the Mac experience.
+- Cloudflare Pages gives one HTTPS link per branch with no DNS or server to set up or tear down, which is what a browser microphone needs. Cloudflare Access with a one-time email code stores no password.
+- The script creates the Access application before it deploys, then requests the new URL without a session and deletes the deployment unless Access answers. A preview is private or it does not exist.
+- The deploy follows a green pre-push gate and never reddens it: hosting is not part of whether the code is right.
+- Not yet run against a live Cloudflare account; `tests/conformance/preview.test.ts` drives a fake API. Whether Access accepts `*.pages.dev` destinations through the API is unconfirmed; if it refuses, the script deploys nothing.
