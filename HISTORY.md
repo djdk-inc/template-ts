@@ -146,3 +146,15 @@ HOW TO USE THIS FILE
 - `scripts/land.ts` is gone: the shared `land` is the one way to move the trunk, and releases go through it.
 - `goals/land.ts` checks the landed goal with the git CLI: `git cherry` for patch equivalence and `git merge-tree` for squashes, so no git library is needed.
 - `devtools/` stays in template-py; a derived project never copies it.
+
+## Replayable traces
+
+`src/ts/traces/`, `src/ts/main.ts`, `evals/fixtures/traces/`, `docs/traces.md`
+
+- Ported from template-py, where the reasons for the format and each redaction rule are recorded: one `traces/1` format, redaction at capture and never later, FR versions to tell an intended change from a regression.
+- `patterns.ts` translates the Python regex syntax (Unicode `\w`, `\d`, `\b`) to JavaScript `u` mode, so the redaction patterns stay comparable with template-py's. JavaScript's own `\w` and `\b` are ASCII only and would miss accented and non-Latin names.
+- Bun 1.4.5 rewrites non-ASCII characters in `String.raw` literals to `\uXXXX`; `anyCase` decodes them before expanding letters.
+- A command can catch any exception, so a divergence is also held on the recorder and re-thrown after the command returns.
+- A read or call takes its step when requested, not when it resolves, so concurrent reads replay in the same order.
+- Replay rebuilds an error class only from built-ins, the command module's exports and `registerError`, never by importing a name found in a trace.
+- Ctrl-C leaves no trace, and integers above 2^53 lose precision.

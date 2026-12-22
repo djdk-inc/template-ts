@@ -32,9 +32,9 @@ Starts when a command runs. Ends when `traces replay` says whether the current b
 
 ```mermaid
 flowchart LR
-    C([Developer runs a command]) -->|reads · calls · clock| R[Record through traces.run · FR-7]
+    C([Developer runs a command]) -->|reads · calls · clock| R[Record through traces.run · FR-1]
     R -->|redacted traces/1| T[(traces dir)]
-    T -->|each trace| P[Replay in shadow · FR-7]
+    T -->|each trace| P[Replay in shadow · FR-1]
     P -->|pass · fail · re-record · changed| E([Developer reads the replay report])
 ```
 
@@ -66,6 +66,7 @@ flowchart LR
 
 ## 3. Privacy and permissions
 
+- Each run writes a redacted trace to `work/traces`, and keeps the redaction key in `~/.config/traces/key`.
 - <What leaves the user's machine: ideally "Nothing leaves your computer.">
 - Permissions this project needs, and why:
   - `<permission>`: <reason>
@@ -132,3 +133,18 @@ An agent picking up a feature request:
 ### Queue
 
 New FRs go in [PRODUCT/](PRODUCT/README.md), in the format above.
+
+### FR-1: Every run leaves a replayable trace, and traces replay as evals
+
+- **Outcome:** every run of a project made from this template writes one redacted `traces/1` trace (inputs, reads, calls, clock, output, outcome, FR ids and versions), and `replay` re-runs the traces against the current build in shadow mode, failing only on a real regression.
+- **Version:** 1
+- **Workflow:** W2: a run leaves a trace, and traces replay as evals
+- **Acceptance:**
+  - A run, failed or not, leaves one trace with its reads, calls, clock and FRs, and no planted name, email, phone number, street address, code, card number or secret.
+  - An unchanged build passes every trace without running a side effect; a changed call fails naming the first divergence.
+  - Raising an FR's `**Version:**` turns only its traces into re-record; an unknown format or missing command is not replayable; a fixed failure is changed, not failed.
+  - Mining past runs lists each once, replayable or with its reason, redacted the same way.
+  - A trace recorded at a commit this build does not contain is listed not-replayable, never scored.
+  - By default replay runs a random sample of 2 traces and says how many the folder holds; `--sample N` picks another count and `--all` replays every trace.
+- **Status:** done
+- **Source:** ported from template-py FR-7

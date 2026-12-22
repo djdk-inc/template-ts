@@ -44,6 +44,7 @@ What each check enforces is in its failure message.
 - Code rules: Biome lint and format, `tsc` strict, and ast-grep, which bans comments in TypeScript, Bash and YAML and `console.debug` (`rules/`). Every ast-grep rule has a canary in `tests/conformance/canaries.test.ts`.
 - Every tool comes from `bun.lock`: call it as `bunx --no-install <tool>` (`tests/conformance/locked-tools.test.ts`); gitleaks and `just` are pinned by checksum in `tools/binaries.toml`.
 - Feature requests: one format (development directive 46), in `PRODUCT/FR-<n>/`; see PRODUCT.md. A `done` FR in PRODUCT.md is named by a test or eval (`tests/conformance/fr-coverage.test.ts`).
+- Traces (`src/ts/traces/`, PRODUCT.md FR-1, development directive 38): every command runs through `run` and reads, calls and reads the clock only through its recorder; register it in `traces.commands` in `package.json`. Raise an FR's `**Version:**` when its behaviour changes on purpose. `bun run traces replay` shadow-runs a sample. Guide: `docs/traces.md`.
 - Evals (`evals/run.ts`): a regression, a failure, or a newly passing case missing from `evals/baseline.json` fails the gate.
 - Tests: each run gets its own `work/test-tmp/<run>` as `TMPDIR` (`scripts/run-tmp.ts`); servers take their port from `freePort()` (`tests/conformance/ports.test.ts`). Browser tests (`tests/e2e/`) use the real surface; nothing is mocked. Hostile media fixtures live in `tests/fixtures/hostile/`.
 - Budgets live in `budgets.toml`, each read by a check (`tests/conformance/budgets.test.ts`).

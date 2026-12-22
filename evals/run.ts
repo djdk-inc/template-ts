@@ -6,8 +6,14 @@ const baseline = (await Bun.file("evals/baseline.json").json()) as {
   passing: string[];
 };
 
+function replayed(): string {
+  const done = Bun.spawnSync([process.execPath, "src/ts/traces/cli.ts", "replay", "evals/fixtures/traces", "--all", "--json"]);
+  const { counts } = JSON.parse(done.stdout.toString()) as { counts: Record<string, number> };
+  return `PASS=${counts.PASS} FAIL=${counts.FAIL}`;
+}
+
 const results = cases.map((c) => {
-  const actual = c.input === "projectName" ? projectName() : "";
+  const actual = c.input === "projectName" ? projectName() : replayed();
   return { id: c.id, pass: actual === c.expected, expected: c.expected, actual };
 });
 

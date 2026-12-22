@@ -23,8 +23,16 @@
     "worktree": "bun scripts/worktree.ts",
     "gate": "bun scripts/gate.ts",
     "lint": "biome ci .",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "traces": "bun src/ts/traces/cli.ts"
   },
   "type": "module",
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "traces": {
+    "dir": "work/traces",
+    "product": "PRODUCT.md",
+    "commands": {
+      "main": "src/ts/main:hello"
+    }
+  }
 }
