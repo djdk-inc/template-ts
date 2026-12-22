@@ -1,8 +1,3 @@
-# enforcement.toml — the one map from development directives to the code that enforces them
-# Source of the directives: https://github.com/djdk-inc/development (AGENTS.md index).
-# tests/conformance/enforcement.test.ts fails closed: a directive with no entry, a mechanism
-# path that does not exist, or a prose-only entry with no reason fails the gate.
-# When the directives repo adds a directive, raise directives_through and map it here.
 
 directives_through = 26
 
@@ -16,7 +11,7 @@ prose_reason = "the order of work (prose, then solution, then edge cases) is how
 
 [directive.3]
 name = "Code style"
-enforced_by = ["rules/no-comments.yml", "rules/no-console-debug.yml", "scripts/check.ts", "tsconfig.json"]
+enforced_by = ["rules/no-comments.yml", "rules/no-comments-bash.yml", "rules/no-comments-yaml.yml", "rules/no-console-debug.yml", "biome.json", "scripts/check.ts", "tsconfig.json", "tests/conformance/tree-rules.test.ts", "tests/conformance/canaries.test.ts"]
 
 [directive.4]
 name = "Testing, evals and traces"
@@ -24,11 +19,11 @@ enforced_by = ["tests/conformance/fr-coverage.test.ts", "scripts/run-tmp.ts", "e
 
 [directive.5]
 name = "Git and toolchain"
-enforced_by = [".github/workflows/ci.yml"]
+enforced_by = ["lefthook.toml", ".claude/settings.json", "scripts/check.ts", "tests/conformance/tree-rules.test.ts"]
 
 [directive.6]
 name = "Reliability and determinism"
-enforced_by = ["scripts/land.ts", "scripts/release.ts"]
+enforced_by = ["scripts/release.ts", "tests/conformance/locked-tools.test.ts"]
 
 [directive.7]
 name = "Sources and extraction map"
@@ -36,7 +31,7 @@ prose_reason = "a provenance map of the directives repo itself; a project has no
 
 [directive.8]
 name = "Agentic engineering heuristics"
-enforced_by = ["rules/no-console-debug.yml", "tsconfig.json"]
+enforced_by = ["rules/no-console-debug.yml", "biome.json", "tsconfig.json"]
 
 [directive.9]
 name = "Permissioning"
@@ -64,11 +59,11 @@ enforced_by = ["scripts/release.ts", "tests/conformance/versioning.test.ts"]
 
 [directive.15]
 name = "Clean separation"
-enforced_by = [".gitignore", "tools/semgrep.yml", "scripts/gate.ts", "tests/conformance/owner-identity.test.ts"]
+enforced_by = ["lefthook.toml", ".gitignore", "scripts/check.ts", "tests/conformance/tree-rules.test.ts"]
 
 [directive.16]
 name = "Isolated parallel execution"
-enforced_by = ["scripts/worktree.ts", "scripts/land.ts", "scripts/run-tmp.ts"]
+enforced_by = ["scripts/worktree.ts", "scripts/run-tmp.ts"]
 
 [directive.17]
 name = "Local releases"
@@ -92,11 +87,11 @@ prose_reason = "a dispatch property of the frontend agent's sessions, not checka
 
 [directive.22]
 name = "Frontend owns the queue and landing"
-enforced_by = ["scripts/land.ts", ".claude/settings.json"]
+enforced_by = ["scripts/pre-push", "goals/land.ts", "tests/conformance/land-goal.test.ts", ".claude/settings.json"]
 
 [directive.23]
 name = "Fast gate"
-enforced_by = ["scripts/gate.ts", "scripts/land.ts", "tests/support/free-port.ts", "tests/conformance/gate-selection.test.ts", "tests/conformance/ports.test.ts"]
+enforced_by = ["scripts/gate.ts", "tests/support/free-port.ts", "tests/conformance/gate-selection.test.ts", "tests/conformance/ports.test.ts"]
 
 [directive.24]
 name = "In-flight board"
@@ -104,7 +99,7 @@ prose_reason = "the board lives in the claude.ai artifact store, outside any rep
 
 [directive.25]
 name = "No CI: the pre-push gate is the merge gate"
-enforced_by = [".githooks/pre-push", ".githooks/gate", ".githooks/check", "scripts/setup.ts", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
+enforced_by = ["lefthook.toml", "scripts/pre-push", "scripts/gate", "scripts/gate.ts", "scripts/setup.ts", ".github/workflows/ci.yml", "tests/conformance/no-ci.test.ts"]
 
 [directive.26]
 name = "Decide, don't ask: interrupts are mined weekly and settled up front"

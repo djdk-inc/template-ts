@@ -14,9 +14,7 @@ function sweepStale(base: string, keep: string): void {
       if (Date.now() - statSync(candidate).mtimeMs > staleAfterMs) {
         rmSync(candidate, { recursive: true, force: true });
       }
-    } catch {
-      continue;
-    }
+    } catch {}
   }
 }
 

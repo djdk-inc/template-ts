@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { expect, test } from "@playwright/test";
 
 test("placeholder end-to-end: the built project reports its name and version", async () => {
   const info = JSON.parse(readFileSync("dist/build-info.json", "utf8")) as {

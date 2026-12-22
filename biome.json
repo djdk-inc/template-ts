@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!evals/fixtures", "!**/*.md", "!.claude", "!docs", "!PRODUCT"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 160 },
+  "javascript": { "formatter": { "trailingCommas": "none" } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "security": { "noGlobalEval": "error" },
+      "suspicious": { "noDebugger": "error" }
+    }
+  }
+}

@@ -1,113 +1,69 @@
 # Project instructions
 
-This file is the agent brief for this repo. It holds the actual rules.
-`CLAUDE.md` is a one-line shim pointing here; never put real content in it.
+The agent brief for this repo. Rules that code can check live in code; this file keeps only the rest. `enforcement.toml` maps each development directive ([djdk-inc/development](https://github.com/djdk-inc/development), the owner's private rules, prose only; optional) to its check, or to the reason it is still prose. The reasons behind the code live in `HISTORY.md`.
 
 ## What this project is
 
-<One paragraph: what the project does, who it is for, and where it runs.
-The product truth lives in `PRODUCT.md`; the reasons behind the code live
-in `HISTORY.md`.>
+<One paragraph: what the project does, who it is for, and where it runs. The product truth lives in `PRODUCT.md`.>
 
-## Rules
+## Prose rules
 
 - Read `PRODUCT.md` and `HISTORY.md` before changing behavior.
-- TypeScript only for JS-ecosystem code; never raw JavaScript if it can be helped. The runtime and tooling is Bun (`bun install`, `bun run …`, `bun test`); lockfile `bun.lock`.
-- Code lives in `src/`, split by language: `src/ts/`, `src/python/`, and so on. `src/` holds code only — config, data, and tests live in their own top-level folders.
-- No comments and no docstrings in code (enforced by the ast-grep rule in `rules/no-comments.yml`, config in `sgconfig.yml`, with a marked `// exception: <reason>` as the only way out). Names and structure carry the meaning. Reasons go in `HISTORY.md`.
-- Data is pointed to, never bundled. Data lives in its own home outside this repo; code references it by pointer (a path or location file). Only code ships in this repo. A default config may ship; the user's own config lives outside the repo and overrides the default.
-- A change that changes user-visible behavior updates `PRODUCT.md` in the same change.
-- Feature requests live in the Feature requests section of `PRODUCT.md`. Pick one up by its number, build it end to end, and mark it done there.
-- Version: the version lives only in `package.json`. It moves only at release, through `scripts/release.ts` (development directive 14): `--bump minor` (`y`) when the release carries a feature, `--bump patch` (`z`) when it is only fixes. An agent never bumps `x` or names a release; the release script refuses it. Docs- or test-only changes do not bump it.
-- Backup is a git commit only, and it counts only when the landing is verified: push, then read the remote HEAD back and confirm it equals the local commit. Never create `.bak` files, `backups/` folders, or archive copies in the working tree.
-
-## Parallel workstreams
-
-Parallel work is the default (development directive 16). Every workstream — a feature, a bug, a fix — runs in its own session, on its own branch, in its own worktree. Two workstreams sharing a tree is a defect, and so is a test run in another workstream's tree or in shared scratch.
-
-```sh
-bun run worktree <name>   # branch work/<name> + worktree ../<repo>-worktrees/<name>, from main
-# work and commit inside the worktree; run bun scripts/setup.ts there first
-git push origin HEAD      # the pre-push gate runs; a pushed, green branch is ready to land (no -u: the sandbox refuses .git/config writes)
-land work/<name> [work/<other> ...]   # the shared land: the only way main moves
-```
-
-- `main` moves only through the shared `land <branch...>` ([djdk-inc/development](https://github.com/djdk-inc/development), the owner's private toolchain; optional, directive 25). It holds a lock in the shared git dir, cherry-picks the listed branches onto `origin/main` in a scratch worktree, runs this repo's pre-push hook on the combined tree, ejects a conflicting or red branch and lands the rest, and fast-forwards `main` only when green, verified by reading the remote HEAD back. A conflict goes back to the owning workstream — never resolve it by taking another workstream's files.
-- `scripts/land.ts` (`bun run land`) is superseded by the shared `land` and says so when run.
-- FR numbers and version bumps are allocated at landing, never claimed mid-flight. The workstream carries its register row in a file with `FR-NNN` where the number goes. The shared `land` does not allocate FR numbers yet; until it does, the superseded `bun run land -- --register <file>` assigns the next number and inserts the row under `### Queue` in `PRODUCT.md`.
-- Direct and force pushes to `main` are refused by the repo ruleset on GitHub: `land` is the only path to `main`.
-
-## Environment
-
-A Claude Code session here runs with no permission prompts. That holds when:
-
-- `.claude/settings.json` is committed. It allows the toolchain hosts and local port binding; it carries no hooks and no ask rules. It runs `gh` and the browser commands (`bun run test`, `bun run test:e2e`, `bun run evals`, `bunx playwright`) outside the sandbox, covered by allow rules so they never prompt. Chromium can't start inside the macOS sandbox, which denies its Mach service registration.
-- Measured 2026-12-02 (Claude Code 2.1.331, headless, auto mode): the repo's `excludedCommands` did not take effect; `bun run test` still ran sandboxed. Auto mode also drops broad allow rules such as `Bash(bunx *)` and lets its classifier decide. What runs without a prompt is the browser command alone, run outside the sandbox: `bun run test`, `bun run test:e2e`, `bunx playwright test <spec>`. Chained with `rm -rf`, the same command was denied. Never chain, pipe or redirect a browser command: the gate already logs and summarizes.
-- `.worktreeinclude` copies the gitignored `.claude/settings.local.json` into every worktree Claude Code creates, so a session that moves into a worktree keeps its local settings.
-- `bun scripts/setup.ts` has run in the clone or worktree (git hook path, `bun.lock`, and Chromium when missing); no session hook runs it.
-- The one-time host steps in README are done.
-
-## Gate
-
-There is no CI (development directive 25). The pre-push hook is the merge gate.
-
-- `git push` runs `.githooks/pre-push`, the shared wrapper (the same in every repo), which runs `.githooks/gate` → `.githooks/check` → `bun scripts/gate.ts --pre-push`: setup (`bun install --frozen-lockfile`, Chromium), then check, typecheck, ast-grep, conformance, unit, evals and the browser suite, all in parallel, each test runner on every core. It selects by the diff against the remote sha git passes on stdin (`origin/main` for a new branch) and prints `selection: none | partial | full`.
-- The wrapper passes a push of only deletes, notes or tags without gating. A green push of a clean HEAD writes the gate record `<git common dir>/land/gate/<sha>` that `land --auto` reads.
-- Never skip it. `--no-verify`, `LEFTHOOK=0`, any `core.hooksPath` override, force pushes and direct pushes to `main` are forbidden by this rule and by the repo ruleset on GitHub. `bun scripts/setup.ts` sets `core.hooksPath=.githooks` in every clone and worktree.
-- `main` moves only through the shared `land <branch...>`, which runs this same hook on the combined tree.
-- A pushed, green branch is ready to land.
-- Inside the macOS sandbox Chromium cannot start, so a sandboxed push prints `SKIP  e2e` with the reason and gates everything else; a push or `land` outside the sandbox runs the browser suite.
-- `.github/workflows/ci.yml` is a manual mirror (`workflow_dispatch` only).
-
-## Testing
-
-The pre-push gate is the gate; `bun run test` is its full run. Done means it passes.
-
-```sh
-bun scripts/setup.ts   # git hook, dependencies from bun.lock, Chromium if missing
-just build | just test | just release [--bump patch|minor]   # the front door (directive 49): each recipe is one call into bun; `just --list`
-bun run test           # everything (gate --full): check, typecheck, ast-grep, conformance, unit, evals and the browser suite at once
-bun run gate           # only what the diff vs origin/main touches (--base REF, --dry-run)
-.githooks/check --base origin/main   # exactly what git push runs: setup, then the diff-selected gate
-```
-
-The gate is fast by construction (development directive 23):
-
-- Unit and conformance test files run in one worker per core, unit slowest first from `work/test-timings.json`; unit files named `perf`/`budget` run alone after, because a timing measured beside other work is noise. Browser tests run `fullyParallel` on every core.
-- Test servers take their port from `freePort()` (`tests/support/free-port.ts`), never a fixed or random window.
-- The gate runs what the diff touches: documents only run the identity scan alone; a unit or e2e file runs that file; `evals/` runs evals; anything else, including any path no rule names, runs everything (fails closed, development directive 19). Every run prints `selection: documents | partial | full`.
-- Every run scans every changed file and `work/gate/commits.txt` (author, committer and message of each pushed commit) with semgrep's identity rules in `tools/semgrep.yml` (development directive 15): no personal email address or home path, documents included (`tests/conformance/owner-identity.test.ts`). semgrep runs pinned through `uvx`, so the gate needs `uv` on PATH; without it the step is red. The owner's own name, address and private project names live in `~/.config/semgrep/owner.yml`, outside every repo; the gate adds it when present and prints `skipped: owner rules` when not. Commit with a GitHub noreply address, or the push is red. Every step runs concurrently; the browser suite builds `dist/` inside its own step, because nothing else reads `dist/`.
-- A full run over `gate.full_seconds` in `budgets.toml` is red, named, never averaged away (directives 13, 20).
-- Inside the sandbox (`SANDBOX_RUNTIME=1`) a manual run whose plan includes the browser suite stops at once with exit 2 and says to rerun it alone outside the sandbox, instead of failing halfway; the pre-push run skips only the browser suite, by name. Before the browser suite the gate clears `test-results/` itself, so no `rm` is chained in front of it.
-- While iterating, run the one spec you changed (`bunx playwright test <name>`); run the full gate once before committing.
-- `land` gates the combined tree with the landing's own diff (base: `origin/main`). Ready branches land together; a red or conflicting branch is ejected and the rest land.
-
-## Enforcement
-
-The directives in [djdk-inc/development](https://github.com/djdk-inc/development) (the owner's private toolchain; optional) are enforced by code wherever code can check them. `enforcement.toml` is the one map from each directive to the hook, rule, script or test that enforces it, or to the reason it is still prose. `tests/conformance/enforcement.test.ts` fails the gate when a directive has no entry, a mechanism path is missing, or a prose-only entry gives no reason.
-
-- No Claude Code hooks and no write-blocking guard: this repo keeps none. The gate is the git pre-push hook plus the shared `land`.
-- Goals (development directive 01): `bun scripts/goal.ts new <name> --outcome '<command>'...` writes a self-contained Python checker from `goals/check.template.py` to `~/workspace/goal-checks/<name>-<time>/`, records its sha256, and runs it to prove it red first. Besides the stated outcomes it checks the definition of done: tree clean, everything pushed, the work branch landed and deleted, and the full gate green on a fresh clone of `main`. Hold the session to it with `/goal`,.
-- Conformance suite (`tests/conformance/`): the enforcement map, gate selection, every ast-grep rule rejecting a canary, every shipped FR named by a test or eval, every budget read by a check, one home for the version, budgets and directive map, OS-assigned ports, and a release refusing an `x` bump.
-
-- End-to-end tests that mirror actual user behavior are the tests kept long-term. Unit tests cover non-obvious pure logic only; delete tests that restate config, constants, or library behavior.
-- Evals (`evals/`) drive the built project as a user would. Expected values describe correct behavior, so known gaps stay visible in `evals/baseline.json`. A case that regresses fails the gate; when a case starts passing, update the baseline in the same change.
+- Names and structure carry the meaning. A reason that would have been a comment goes in `HISTORY.md`.
+- A default config may ship; the user's own config lives outside the repo and overrides it.
+- A merge conflict goes back to the workstream that owns it; never resolve it by taking another workstream's files.
+- Keep end-to-end tests that drive the project as a user does. A unit test covers non-obvious pure logic only; delete tests that restate config, constants or library behavior.
+- A feature request is an outcome: word it as the state the user ends in ("When <trigger>, <who> ends up with <result>"), never as work or code. Tag it with the user workflow it belongs to, and keep that workflow's diagram in `PRODUCT.md` → User workflows current: steps tagged with their FRs, edges labeled with the data they carry, so anyone can see how the journey starts, ends, and reaches each outcome.
 - Every user-reported bug becomes a test or eval case that fails before the fix.
-- Browser tests (`tests/e2e/`) use the real surface and real APIs; nothing is mocked, and they run offline where the project allows it.
-- Test runs never share scratch: every run gets its own `work/test-tmp/<run>` directory as `TMPDIR`, created by `scripts/run-tmp.ts` (wired into `bun test` by `bunfig.toml`'s preload and into Playwright by the global setup), and removed when the run ends. Tests stage files under `TMPDIR`, never the shared system temp.
-- Hostile fixtures (`tests/fixtures/hostile/`, exercised by `tests/e2e/hostile.spec.ts`) cover the media failures real surfaces hit: a file that errors twice then serves, one that errors forever, a listed file that is absent, a zero-byte file, and extreme-length text. They run out of the box; extend them when a new failure class shows up in the wild.
+- Tests assert ground truth: exit codes, shas, refs, paths, files, parsed values and side effects. Never a phrase of a message, log or description; a message is for its reader.
+- Delete `tests/e2e/hostile.spec.ts` and `tests/fixtures/hostile/` if the project has no rendered surface.
+- Never replace a published release artifact.
+- No orphaned or standalone processes: the project runs as one root app that starts and owns every worker, and a scheduler (launchd, cron) starts only that root app, so permissions flow down one hierarchy (development directive 32).
+- The Mac is scarce: development, testing, feature updates and FRs run in cloud sessions by default, the Mac only for steps that can't (login walls, phone or Mobilerun, Mac apps); one FR, one branch, one session: an FR that depends on another waits for it through `Depends:` and then runs in its own session (development directive 33).
+- Fan out from day one: each FR is its own cloud session. The project lead writes the fan-out manifest at kickoff and at every split, one FR per entry, `fanout manifest validate` green, to `/mnt/project-files/fanout/<repo>.json`, marks its own entry `lead` and keeps working it; the coordinator starts the rest. It never starts or messages other sessions itself (development directive 41, skill `fanout`).
+- A job that drives Chrome on the Mac, the Pixel or the Mac's screen holds its device lease for the whole run (`lease run <device> --holder <name> --purpose <what> -- <command>`); plain compute is never queued (development directive 42).
+- Mac work is pulled, never messaged: from a cloud session, `macjob enqueue` commits the job to your own branch and `macjob wait <id>` reads the answer; the Mac worker runs only commands this repo's `macjobs.toml` names on main (development directive 43, skill `fanout`).
+- One FR per branch: a branch builds one FR, never a stack of FRs, and lands on its own after its own clean room as soon as it is built; a new FR carries no `Group:` line. A session holding more than one FR splits them, one branch per FR from main, and reports one line per FR, `SPLIT <FR>: <branch>` (development directive 44).
+- The persistent coordinator owns the loop and the registry: it sweeps every project hourly, restarts or splits stalled sessions and lands finished work. A session registers its FR when it starts and reports it when it ends, and never holds the only record of an FR; `PRODUCT.md` stays the source of truth for FR status (development directive 45).
 
-## Releases
+- Before an FR's cleanup deletes anything, run `bun scripts/fr-run.ts cleanup`; it prints the `FR-RUN` lines (PRODUCT tree, intermediates) that the FR30 eval reads from the session transcript. `scripts/setup.ts` prints the `FR-RUN start` line on a `work/fr-` branch.
 
-Releases are cut locally, in one command. There is no CI.
+## A run's decisions and setup
+
+- `run-policy.toml` pre-answers a run's decisions: land on green without asking, take the default at a fork, and what is denied. Follow it; do not ask what it already answers.
+- Before an FR's run, `just contract FR<n>` (no model call) prints the run's `/goal` line only when everything the run needs is there; `just eval FR<n>` is what that goal waits for. An FR folder holds `FR_<n>_CONTRACT.toml` and `FR_<n>_SETUP_EVAL.py` beside its outcome eval (frsetup, in template-py's `devtools/README.md`).
+
+## Checked rules
+
+What each check enforces is in its failure message.
+
+- Gate: `git push` runs `scripts/gate.ts --pre-push` (lefthook → `scripts/pre-push` → `scripts/gate`), over what the push touches; `--full` runs everything, and a full run over `gate.full_seconds` is red. There is no CI: `ci.yml` is kept disabled (`tests/conformance/no-ci.test.ts`).
+- `main` moves only through the shared `land <branch...>`: `scripts/pre-push` refuses a push to `main` from anywhere but land's scratch tree (`goals/land.md`).
+- Tree rules (`scripts/check.ts`, tests in `tests/conformance/tree-rules.test.ts`): TypeScript only, on Bun; `src/ts/` holds code only; one config home (`package.json`, `lefthook.toml`, `biome.json`); config is TOML; data is pointed to, never bundled (`repo.max_file_bytes` in `budgets.toml`); no backup copies; `CLAUDE.md` is the one line `@AGENTS.md`; a derived project has no `<Placeholder>` left; no comments in TOML.
+- Same-change rules (`scripts/check.ts --diff`, run by the gate on the pushed range): `src/` changes carry `PRODUCT.md` or `HISTORY.md`; new `scripts/` and `rules/` files carry `HISTORY.md`; a docs- or test-only change never bumps the version.
+- Code rules: Biome lint and format, `tsc` strict, and ast-grep, which bans comments in TypeScript, Bash and YAML and `console.debug` (`rules/`). Every ast-grep rule has a canary in `tests/conformance/canaries.test.ts`.
+- Every tool comes from `bun.lock`: call it as `bunx --no-install <tool>` (`tests/conformance/locked-tools.test.ts`); gitleaks and `just` are pinned by checksum in `tools/binaries.toml`.
+- Feature requests: one format (development directive 46), in `PRODUCT/FR-<n>/`; see PRODUCT.md. A `done` FR in PRODUCT.md is named by a test or eval (`tests/conformance/fr-coverage.test.ts`).
+- Evals (`evals/run.ts`): a regression, a failure, or a newly passing case missing from `evals/baseline.json` fails the gate.
+- Tests: each run gets its own `work/test-tmp/<run>` as `TMPDIR` (`scripts/run-tmp.ts`); servers take their port from `freePort()` (`tests/conformance/ports.test.ts`). Browser tests (`tests/e2e/`) use the real surface; nothing is mocked. Hostile media fixtures live in `tests/fixtures/hostile/`.
+- Budgets live in `budgets.toml`, each read by a check (`tests/conformance/budgets.test.ts`).
+- Versions live only in `package.json` and move only at release (`scripts/release.ts`; `x` is the owner's).
+- No Claude Code hooks: `.claude/settings.json` holds permissions and sandbox only.
+
+## Workflow
 
 ```sh
-bun run release -- --bump patch   # fixes only
-bun run release -- --bump minor   # the release carries a feature
-bun run release -- --dry-run      # print the plan, change nothing
+bun run worktree <name>                  # branch work/<name> + worktree ../<repo>-worktrees/<name>
+bun scripts/setup.ts                     # in every new clone or worktree: dependencies, pinned binaries, Chromium, hooks
+just build | just test | just release [--bump patch|minor]   # the front door (directive 49); `just --list`
+bun run test                             # everything; `bun run gate` only what the diff touches
+git push -u origin HEAD                  # the pre-push gate runs; a green push is ready to land
+land work/a work/b                       # gate the stacked branches, fast-forward main (optional toolchain)
+bun scripts/goal.ts new <name> --outcome '<command>'         # a frozen goal checker (directive 01)
+bun run release -- --bump patch|minor [--dry-run]            # from the trunk; lands release/vX.Y.Z through land, then tags
 ```
 
-- `scripts/release.ts` refuses a dirty tree, a non-`main` branch, or a HEAD that differs from `origin/main`. It bumps the version in `package.json` (development directive 14: `y` for a feature, `z` for fixes; an agent never bumps `x` or names a release), builds, runs `bun run test`, zips `dist/` into `release/`, commits the bump, tags `v<x.y.z>`, pushes, and publishes the GitHub Release with `gh release create` (`--notes <file>` for notes, generated notes otherwise). The push is verified by reading the remote HEAD back, and the release by reading it back.
-- The release push goes through the same pre-push gate.
-- `.github/workflows/ci.yml` is a manual mirror (`workflow_dispatch` only: `gh workflow run ci`) of `.githooks/check --full`. Deleting it changes nothing about how releases ship.
-- Never replace a published release artifact.
+- Every workstream runs in its own session, branch and worktree (development directive 16).
+- `goals/` holds outcomes as tests: `<name>.md` states the outcome and its `/goal` line, `<name>.ts` checks it against real state. First: `goals/land.md`.
+- Never skip the gate: no `--no-verify`, `LEFTHOOK=0`, `core.hooksPath` override or force push.
+- In the macOS sandbox Chromium cannot start, so a sandboxed push prints `SKIP  e2e` and a push or `land` outside it runs the browser suite.

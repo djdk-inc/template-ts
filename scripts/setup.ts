@@ -1,10 +1,14 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { installBinaries } from "./binaries";
 
 const root = path.resolve(import.meta.dir, "..");
-const hook = process.argv.includes("--hook");
-const HOOKS_PATH = ".githooks";
+
+function git(args: string[]): string {
+  return Bun.spawnSync(["git", ...args], { cwd: root, stdout: "pipe", stderr: "pipe" })
+    .stdout.toString()
+    .trim();
+}
 
 function run(command: string[]): void {
   const result = Bun.spawnSync(command, { cwd: root, stdout: "pipe", stderr: "pipe" });
@@ -19,44 +23,34 @@ async function chromiumInstalled(): Promise<boolean> {
   return existsSync(chromium.executablePath());
 }
 
-function installGitHooks(): string {
-  const current = Bun.spawnSync(["git", "config", "--get", "core.hooksPath"], { cwd: root, stdout: "pipe" }).stdout.toString().trim();
-  if (current === HOOKS_PATH) return `git hooks: ${HOOKS_PATH} (pre-push is the gate)`;
-  run(["git", "config", "core.hooksPath", HOOKS_PATH]);
-  return `git hooks: installed ${HOOKS_PATH} (pre-push is the gate)`;
+function installHooks(): string {
+  if (!existsSync(path.join(root, ".git"))) return "hooks: skipped (not a git checkout)";
+  if (git(["config", "--get", "core.hooksPath"]) === ".githooks") git(["config", "--unset", "core.hooksPath"]);
+  const hooks = git(["rev-parse", "--path-format=absolute", "--git-path", "hooks"]);
+  if (existsSync(hooks)) for (const file of readdirSync(hooks)) if (file.endsWith(".sample")) rmSync(path.join(hooks, file));
+  run(["bunx", "--no-install", "lefthook", "install"]);
+  return "hooks: lefthook installed";
 }
 
-async function setup(): Promise<string[]> {
-  const lines = [installGitHooks()];
-  run(["bun", "install", "--frozen-lockfile"]);
-  lines.push("dependencies: installed from bun.lock");
-  lines.push(...(await installBinaries()));
+async function setup(binariesOnly: boolean): Promise<string[]> {
+  if (!binariesOnly) run(["bun", "install", "--frozen-lockfile"]);
+  const lines = await installBinaries();
   if (await chromiumInstalled()) {
     lines.push("chromium: present");
   } else {
-    run(["bunx", "playwright", "install", "chromium"]);
+    run(["bunx", "--no-install", "playwright", "install", "chromium"]);
     lines.push("chromium: installed");
   }
+  if (!binariesOnly) lines.push(installHooks());
   return lines;
 }
 
-if (process.argv.includes("--git-hooks")) {
-  try {
-    installGitHooks();
-  } catch (error) {
-    console.log(`git hooks not installed: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  process.exit(0);
-}
-
 try {
-  const lines = await setup();
-  if (!hook) console.log(lines.join("\n"));
+  console.log((await setup(process.argv.includes("--binaries"))).join("\n"));
 } catch (error) {
-  const message = `setup failed: ${error instanceof Error ? error.message : String(error)}`;
-  if (!hook) {
-    console.error(message);
-    process.exit(1);
-  }
-  console.log(`${message}\nRun \`bun scripts/setup.ts\` to see the full error.`);
+  console.error(`setup failed: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+if (git(["rev-parse", "--abbrev-ref", "HEAD"]).startsWith("work/fr-")) {
+  Bun.spawnSync(["bun", "scripts/fr-run.ts", "start"], { cwd: root, stdout: "inherit", stderr: "inherit" });
 }

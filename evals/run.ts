@@ -13,17 +13,15 @@ const results = cases.map((c) => {
 
 const passing = results.filter((r) => r.pass).map((r) => r.id);
 const regressions = baseline.passing.filter((id) => !passing.includes(id));
+const unrecorded = passing.filter((id) => !baseline.passing.includes(id));
 const failures = results.filter((r) => !r.pass);
 
 mkdirSync("work", { recursive: true });
-await Bun.write(
-  "work/evals.json",
-  `${JSON.stringify({ passing, failures }, null, 2)}\n`
-);
+await Bun.write("work/evals.json", `${JSON.stringify({ passing, failures }, null, 2)}\n`);
 
-if (regressions.length > 0 || failures.length > 0) {
+if (regressions.length > 0 || failures.length > 0 || unrecorded.length > 0) {
   console.error(
-    `evals failed: failures=${failures.map((f) => f.id).join(",")} regressions=${regressions.join(",")}`
+    `evals failed: failures=${failures.map((f) => f.id).join(",")} regressions=${regressions.join(",")} passing, not in evals/baseline.json=${unrecorded.join(",")}`
   );
   process.exit(1);
 }

@@ -33,7 +33,7 @@ test("each front door recipe is one call without logic", () => {
 });
 
 test("just is pinned in the binary manifest", () => {
-  const just = (manifest as Record<string, { checksums: string; assets: Record<string, string> }>)["just"];
+  const just = (manifest as Record<string, { checksums: string; assets: Record<string, string> }>).just;
   if (!just) throw new Error("just is missing from tools/binaries.toml");
   expect(just.checksums).toBe("SHA256SUMS");
   expect(Object.keys(just.assets)).toEqual(expect.arrayContaining(["darwin-arm64", "linux-x86_64"]));

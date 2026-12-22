@@ -23,22 +23,17 @@
 
 ## Starting a project from this template
 
-This repo is a GitHub template repository. It carries the reusable structure of a project — product file, history, agent brief, pre-push gate, source layout, tests and evals — with all product content replaced by placeholders.
+This repo is a GitHub template repository for TypeScript / Bun / web projects. It carries the reusable structure (product file, history, agent brief, pre-push gate, source layout, tests and evals) with all product content replaced by placeholders. The toolchain is Bun, TypeScript (strict), Biome, ast-grep, Playwright, lefthook and gitleaks. There is no CI: the git pre-push hook is the merge gate.
 
 1. On GitHub, click **Use this template → Create a new repository** (or `gh repo create <owner>/<name> --template djdk-inc/template-ts`).
-2. Clone it, then run `bun scripts/setup.ts`. It installs the pre-push gate (`core.hooksPath=.githooks`), the dependencies, and Chromium.
+2. Clone it, then run `bun scripts/setup.ts`. That installs the dependencies from `bun.lock`, the pinned binaries, Chromium and the git hooks, the pre-push gate among them.
    One-time host steps, before the first agent session, so no session stops to ask:
-   - If git pushes with a `gh` OAuth token, run `gh auth refresh -h github.com -s workflow`. Without that scope GitHub refuses any push that changes `.github/workflows/`.
-   - Turn on a ruleset for `main` that blocks force pushes and deletion. Require no status check and no pull request: there is no CI, and `land` fast-forwards `main` itself.
-3. Replace every `<placeholder>`: the project name and one-liner above, the description in `package.json`, the copyright holder in `LICENSE`, and the starter sections of `PRODUCT.md`, `HISTORY.md`, and `AGENTS.md`.
-4. Write the first real code in `src/ts/` (add `src/python/` or another language folder only when the project actually gains that language), and the first end-to-end test in `tests/e2e/`.
-5. Run `bun run test` — it must pass before the first commit counts. The gate needs `uv` on PATH: it runs semgrep, pinned, through `uvx`. semgrep's two identity rules in `tools/semgrep.yml` (a personal email address, a home directory path) scan every push, documents and commit authors included, so commit with your GitHub noreply address. To catch your own name or private project names too, put rules in `~/.config/semgrep/owner.yml`: they never enter a repo, so they cannot leak what they list.
-6. Commit on a branch and push it. The pre-push hook is the gate; never skip it. Land the branch with the shared `land <branch>`, the only way `main` moves; it reads the remote HEAD back to verify the landing. `land` and `autonomy` are the owner's private toolchain: install them yourself, or merge through your own review without them.
-7. From then on, product work flows through `PRODUCT.md`: the owner publishes feature requests there, an agent picks one up by number and builds it end to end.
-8. To have an agent build unattended, start it headless from the repo root with the outcome as a `/goal`:
+   - If git pushes with a `gh` OAuth token, run `gh auth refresh -h github.com -s workflow`; without that scope GitHub refuses any push that changes `.github/workflows/`.
+   - Merge the `permissions.deny` list from `docs/mac-settings.json` into `~/.claude/settings.json`.
+3. Replace every `<placeholder>`: the name and one-liner above, the name and description in `package.json`, the copyright holder in `LICENSE`, and the starter sections of `PRODUCT.md`, `HISTORY.md` and `AGENTS.md`.
+4. Write the first real code in `src/ts/`, and the first end-to-end test in `tests/e2e/`.
+5. Commit on a branch and `git push`: the pre-push hook runs the gate (`scripts/gate.ts`). A pushed, green branch is ready to land.
+6. Land it on `main` with `land <branch...>` from the owner's optional toolchain, or merge it yourself.
+7. From then on, product work flows through `PRODUCT.md`.
 
-   ```sh
-   mkdir -p work && claude -p "/goal Every shipped feature in PRODUCT.md is implemented and bun run test passes." --permission-mode auto --output-format stream-json --verbose > work/run.jsonl
-   ```
-
-   `/goal` must open the prompt; a goal pasted into a larger message is not parsed. The run's last `result` event holds its duration, turns, cost and `permission_denials`, the prompts it would have shown you.
+For Python projects, use [djdk-inc/template-py](https://github.com/djdk-inc/template-py) instead.

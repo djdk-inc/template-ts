@@ -34,7 +34,10 @@ function parse(argv: string[]): Options {
 }
 
 function stamp(): string {
-  return new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  return new Date()
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d+Z$/, "Z");
 }
 
 function render(options: Options, taskId: string): string {

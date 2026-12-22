@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
-import path from "node:path";
 import type { AddressInfo } from "node:net";
+import path from "node:path";
 
 const GIF = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
 const LISTING = ["present.gif", "flaky.gif", "dead.gif", "zero.gif", "absent.gif"];
@@ -136,6 +136,6 @@ export async function startHostileMedia(): Promise<HostileMedia> {
     close: () =>
       new Promise<void>((resolve) => {
         server.close(() => resolve());
-      }),
+      })
   };
 }

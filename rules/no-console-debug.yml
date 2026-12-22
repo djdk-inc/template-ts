@@ -1,4 +1,3 @@
-# Debug output left in code (console.debug) never ships; operational output is deliberate console.log/error.
 id: no-console-debug
 language: typescript
 severity: error

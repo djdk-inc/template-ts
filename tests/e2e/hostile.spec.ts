@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { startHostileMedia, type HostileMedia } from "../fixtures/hostile/media";
+import { expect, test } from "@playwright/test";
+import { type HostileMedia, startHostileMedia } from "../fixtures/hostile/media";
 
 let media: HostileMedia;
 
@@ -23,26 +23,21 @@ test("fixtures stage inside this run's own temp root", () => {
 test("media that errors twice then serves loads once the client retries", async ({ page }) => {
   await page.goto(`${media.baseUrl}/flaky-page`);
   const img = page.locator("#target");
-  await expect
-    .poll(async () => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
-    .toBeGreaterThan(0);
+  await expect.poll(async () => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
   expect(media.hits("flaky.gif")).toBe(3);
 });
 
 test("media that errors forever stays broken after the retry budget", async ({ page }) => {
   await page.goto(`${media.baseUrl}/dead-page`);
   await expect.poll(() => media.hits("dead.gif")).toBe(3);
-  const width = await page
-    .locator("#target")
-    .evaluate((el: HTMLImageElement) => el.naturalWidth);
+  const width = await page.locator("#target").evaluate((el: HTMLImageElement) => el.naturalWidth);
   expect(width).toBe(0);
 });
 
 test("a listed-but-absent file and a zero-byte file fail in the browser", async ({ page }) => {
   expect(existsSync(path.join(media.mediaDir, "absent.gif"))).toBe(false);
   await page.goto(`${media.baseUrl}/gallery`);
-  const width = async (name: string): Promise<number> =>
-    page.locator(`img[data-name="${name}"]`).evaluate((el: HTMLImageElement) => el.naturalWidth);
+  const width = async (name: string): Promise<number> => page.locator(`img[data-name="${name}"]`).evaluate((el: HTMLImageElement) => el.naturalWidth);
   await expect.poll(async () => width("present.gif")).toBeGreaterThan(0);
   expect(await width("absent.gif")).toBe(0);
   expect(await width("zero.gif")).toBe(0);
@@ -55,7 +50,7 @@ test("extreme-length text arrives whole and overflows its clamped box", async ({
     box.evaluate((el) => ({
       scroll: el.scrollHeight,
       client: el.clientHeight,
-      tail: (el.textContent ?? "").includes("END-OF-HUGE-TEXT-MARKER"),
+      tail: (el.textContent ?? "").includes("END-OF-HUGE-TEXT-MARKER")
     }));
   await expect.poll(async () => (await metrics()).tail).toBe(true);
   const final = await metrics();

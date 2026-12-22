@@ -133,3 +133,16 @@ HOW TO USE THIS FILE
 
 - Owner policy: no repo keeps a Claude Code hook or a write-blocking guard. `.claude/settings.json` already carried no `hooks` key; the four scripts and their two tests were unused, so they are deleted.
 - The `[[guard.bash]]` deny list went with the guard. The gate is the git pre-push hook, the shared `land`, and the GitHub ruleset on `main`. Directive 26 is mapped as prose because its mechanism lives in djdk-inc/development.
+
+## Parity with template-py (2026-12-22)
+
+`lefthook.toml`, `scripts/gate.ts`, `scripts/check.ts`, `scripts/pre-push`, `scripts/gate`, `scripts/setup.ts`, `scripts/release.ts`, `scripts/fr-run.ts`, `goals/land.ts`, `rules/`, `biome.json`, `tools/binaries.toml`, `tests/conformance/`
+
+- template-py moved ahead between 2026-12-08 and 2026-12-21, and this template had only the `just`, settings and hook-removal changes. This brings the rest across, in TypeScript.
+- Git hooks run only through lefthook, replacing `.githooks/`: one hook runner in both templates. `scripts/setup.ts` unsets the old `core.hooksPath` so an existing clone moves over by itself.
+- `scripts/pre-push` is template-py's wrapper byte for byte: the trunk comes from the remote's HEAD and only `land` may push it.
+- Biome stands in for ruff: one locked tool for lint and format. `tsc` strict stands in for pyright, `bunx --no-install` for `uv run --locked`, and `bun audit` for pip-audit.
+- The semgrep identity scan and its owner rules are gone, as template-py removed them on 2026-12-13; gitleaks scans for secrets instead. Commit identity is no longer checked by the gate.
+- `scripts/land.ts` is gone: the shared `land` is the one way to move the trunk, and releases go through it.
+- `goals/land.ts` checks the landed goal with the git CLI: `git cherry` for patch equivalence and `git merge-tree` for squashes, so no git library is needed.
+- `devtools/` stays in template-py; a derived project never copies it.
